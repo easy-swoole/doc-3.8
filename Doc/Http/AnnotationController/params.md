@@ -15,7 +15,6 @@ use EasySwoole\HttpAnnotation\AnnotationController;
 use EasySwoole\HttpAnnotation\Attributes\Api;
 use EasySwoole\HttpAnnotation\Attributes\ApiGroup;
 use EasySwoole\HttpAnnotation\Attributes\Param;
-use EasySwoole\HttpAnnotation\Enum\ContentType;
 use EasySwoole\HttpAnnotation\Enum\HttpMethod;
 use EasySwoole\HttpAnnotation\Enum\ParamFrom;
 use EasySwoole\HttpAnnotation\Enum\ParamType;
@@ -45,7 +44,6 @@ class OrderParams extends AnnotationController
 
     #[Api(
         allowMethod: HttpMethod::POST,
-        acceptContentType: ContentType::JSON,
         description: '创建订单',
         requestParam: [
             new Param(name: 'name', from: ParamFrom::JSON, validate: [new Required()], description: '订单名称'),
@@ -75,13 +73,13 @@ curl -i -X POST 'http://127.0.0.1:9501/orderParams/create' \
 | `from` | 在哪里传 | 相关声明 |
 | --- | --- | --- |
 | `ParamFrom::GET` | URL 查询串 `?id=12` | 可用于 GET，也可用于其他方法 |
-| `ParamFrom::POST` | 表单字段 | POST 等方法配 `ContentType::FORM_DATA` 或 `FORM_URLENCODED` |
-| `ParamFrom::JSON` | JSON 请求体 | 配 `acceptContentType: ContentType::JSON` |
+| `ParamFrom::POST` | 表单字段 | 自动推导为 URL 编码表单；包含 FILE 时为 multipart 表单 |
+| `ParamFrom::JSON` | JSON 请求体 | 自动推导为 JSON |
 | `ParamFrom::HEADER`、`COOKIE` | 请求头、Cookie | 不属于请求体 |
-| `ParamFrom::FILE` | 上传文件 | 配 `ContentType::FORM_DATA` 和 `ParamType::FILE` |
-| `ParamFrom::XML`、`RAW_POST` | XML、原始请求体 | 分别配 `ContentType::XML`、`RAW` |
+| `ParamFrom::FILE` | 上传文件 | 自动推导为 multipart，使用 `ParamType::FILE` |
+| `ParamFrom::XML`、`RAW_POST` | XML、原始请求体 | 分别推导为 XML、RAW |
 
-`GET`/`HEAD` 不能定义 `acceptContentType`。非 GET/HEAD 方法若省略该项，默认按 `FORM_DATA` 处理。`from` 也可传数组（如 `[ParamFrom::HEADER, ParamFrom::COOKIE]`），按顺序读取第一个命中的来源；`FILE` 只能单独使用。`DI`、`CONTEXT` 等来源及全部参数选项见[Attribute 清单](/Http/AnnotationController/attributes.md)。
+`GET`/`HEAD` 禁止请求体来源。请求体类型由来源自动推导，同一接口不得混用 JSON 与 POST/XML 等互斥来源。`from` 也可传数组（如 `[ParamFrom::HEADER, ParamFrom::COOKIE]`），按顺序读取第一个命中的来源；`FILE` 只能单独使用。`DI`、`CONTEXT` 等来源及全部参数选项见[Attribute 清单](/Http/AnnotationController/attributes.md)。
 
 ## 用一个数组形参接收
 
@@ -103,4 +101,4 @@ public function index(array $data): void
 
 ## 版本与 GitHub
 
-- [`easyswoole/http-annotation` 4.2.4 · GitHub](https://github.com/easy-swoole/http-annotation/tree/4.2.4)
+- [`easyswoole/http-annotation` 4.2.5 · GitHub](https://github.com/easy-swoole/http-annotation/tree/4.2.5)

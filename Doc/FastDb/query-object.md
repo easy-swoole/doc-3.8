@@ -398,12 +398,14 @@ $disabledUsers = $entity->all();
 
 不要假设同一个实体执行一次查询后仍保留之前的 WHERE、ORDER BY 和 LIMIT。需要执行另一条查询时应重新设置条件。
 
+聚合方法 `sum()`、`avg()`、`max()` 和 `min()` 的列数组必须至少包含一项，空数组在执行 SQL 前抛出 `InvalidArgumentException`。
+
 ## 源码依据
 
-- [`easyswoole/fast-db` 3.1.2 · GitHub](https://github.com/easy-swoole/fast-db/tree/3.1.2)
+- [`easyswoole/fast-db` 3.1.4 · GitHub](https://github.com/easy-swoole/fast-db/tree/3.1.4)
 - [`easyswoole/mysqli` 5.1.6 · GitHub](https://github.com/easy-swoole/mysqli/tree/5.1.6)
 
-- [FastDb Query（3.1.2）](https://github.com/easy-swoole/fast-db/blob/3.1.2/src/Beans/Query.php)
-- [AbstractEntity（3.1.2）](https://github.com/easy-swoole/fast-db/blob/3.1.2/src/AbstractInterface/AbstractEntity.php)
-- [ListResult（3.1.2）](https://github.com/easy-swoole/fast-db/blob/3.1.2/src/Beans/ListResult.php)
+- [FastDb Query（3.1.4）](https://github.com/easy-swoole/fast-db/blob/3.1.4/src/Beans/Query.php)
+- [AbstractEntity（3.1.4）](https://github.com/easy-swoole/fast-db/blob/3.1.4/src/AbstractInterface/AbstractEntity.php)
+- [ListResult（3.1.4）](https://github.com/easy-swoole/fast-db/blob/3.1.4/src/Beans/ListResult.php)
 - [Mysqli QueryBuilder（5.1.6）](https://github.com/easy-swoole/mysqli/blob/5.1.6/src/QueryBuilder.php)

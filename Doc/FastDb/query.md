@@ -205,6 +205,8 @@ $affected = User::fastUpdate(
 
 `fastUpdate()` 不执行实体转换、变更比较和更新钩子。快捷更新和删除都要求提供有效的 WHERE 条件，空条件会抛出异常。
 
+主键用于 WHERE 定位。更新成功后会同步定位主键和本次写入字段的比较基准，字段筛选未选中的其他变更仍待保存。
+
 ## 删除
 
 实体删除：
@@ -255,8 +257,8 @@ class Users extends Controller
 
 ## 源码依据
 
-- [`easyswoole/fast-db` 3.1.2 · GitHub](https://github.com/easy-swoole/fast-db/tree/3.1.2)
+- [`easyswoole/fast-db` 3.1.4 · GitHub](https://github.com/easy-swoole/fast-db/tree/3.1.4)
 
-- [AbstractEntity（3.1.2）](https://github.com/easy-swoole/fast-db/blob/3.1.2/src/AbstractInterface/AbstractEntity.php)
-- [Query（3.1.2）](https://github.com/easy-swoole/fast-db/blob/3.1.2/src/Beans/Query.php)
-- [ListResult（3.1.2）](https://github.com/easy-swoole/fast-db/blob/3.1.2/src/Beans/ListResult.php)
+- [AbstractEntity（3.1.4）](https://github.com/easy-swoole/fast-db/blob/3.1.4/src/AbstractInterface/AbstractEntity.php)
+- [Query（3.1.4）](https://github.com/easy-swoole/fast-db/blob/3.1.4/src/Beans/Query.php)
+- [ListResult（3.1.4）](https://github.com/easy-swoole/fast-db/blob/3.1.4/src/Beans/ListResult.php)

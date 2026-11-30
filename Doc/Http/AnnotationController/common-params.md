@@ -83,7 +83,7 @@ protected function onRequest(?string $action, ?array $data = null): ?bool
 }
 ```
 
-此例只适合有表单字段 `tenantId` 的请求；JSON 请求体应改为 `ParamFrom::JSON` 并在对应 `#[Api]` 上声明 `acceptContentType: ContentType::JSON`。`onRequest` 参数不只用于鉴权，也可承载每个 Action 都要读取的租户 ID、客户端标识等。Action 的 `Api::requestParam` 若声明同名参数，会覆盖公共定义。`ignoreAction` 的值是 Action **方法名**，不是 URL；它只允许写在 `onRequest()` 的 `#[Param]` 中。
+此例只适合有表单字段 `tenantId` 的请求；JSON 请求体应改为 `ParamFrom::JSON`，Action 的请求体类型由其参数来源自动推导。`onRequest` 参数不只用于鉴权，也可承载每个 Action 都要读取的租户 ID、客户端标识等。Action 的 `Api::requestParam` 若声明同名参数，会覆盖公共定义。`ignoreAction` 的值是 Action **方法名**，不是 URL；它只允许写在 `onRequest()` 的 `#[Param]` 中。
 
 注意：当前组件对 GET 的 `#[Api]` 会检查适用的 `onRequest` 公共参数来源。仅声明 `HEADER` 的公共参数不能直接用于这类 GET Action；需让来源包含 `ParamFrom::GET`、由 Action 的同名参数覆盖，或者对该 GET Action 设置 `ignoreAction`。上面的完整鉴权示例因此使用 POST。
 
@@ -163,4 +163,4 @@ curl -i -X POST 'http://127.0.0.1:9501/admin/report' \
 
 ## 版本与 GitHub
 
-- [`easyswoole/http-annotation` 4.2.4 · GitHub](https://github.com/easy-swoole/http-annotation/tree/4.2.4)
+- [`easyswoole/http-annotation` 4.2.5 · GitHub](https://github.com/easy-swoole/http-annotation/tree/4.2.5)

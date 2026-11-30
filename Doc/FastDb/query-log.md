@@ -310,8 +310,8 @@ try {
 
 ## 源码依据
 
-- [`easyswoole/fast-db` 3.1.2 · GitHub](https://github.com/easy-swoole/fast-db/tree/3.1.2)
+- [`easyswoole/fast-db` 3.1.4 · GitHub](https://github.com/easy-swoole/fast-db/tree/3.1.4)
 
-- [FastDb 查询回调与查询栈（3.1.2）](https://github.com/easy-swoole/fast-db/blob/3.1.2/src/FastDb.php)
-- [QueryResult（3.1.2）](https://github.com/easy-swoole/fast-db/blob/3.1.2/src/Mysql/QueryResult.php)
-- [QueryStack（3.1.2）](https://github.com/easy-swoole/fast-db/blob/3.1.2/src/Beans/QueryStack.php)
+- [FastDb 查询回调与查询栈（3.1.4）](https://github.com/easy-swoole/fast-db/blob/3.1.4/src/FastDb.php)
+- [QueryResult（3.1.4）](https://github.com/easy-swoole/fast-db/blob/3.1.4/src/Mysql/QueryResult.php)
+- [QueryStack（3.1.4）](https://github.com/easy-swoole/fast-db/blob/3.1.4/src/Beans/QueryStack.php)

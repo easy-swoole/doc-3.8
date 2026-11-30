@@ -20,10 +20,12 @@ composer show easyswoole/http-annotation
 组件需要 PHP 8.1 及以上、JSON、mbstring、DOM、SimpleXML、libxml；如果当前项目没有安装，在项目根目录运行：
 
 ```bash
-composer require 'easyswoole/http-annotation:^4.2.4'
+composer require 'easyswoole/http-annotation:^4.2.5'
 ```
 
 EasySwoole 3.8 项目通常已通过框架依赖安装该组件，先用 `composer show` 确认，已有就不必重复安装。检查其他扩展时同样使用 `php --ri 扩展名`。
+
+本章以 HTTP-Annotation `4.2.5` 为准，依赖 `easyswoole/spl:^2.2`。复杂请求结构可继续阅读[DTO 与嵌套参数](/Http/AnnotationController/nested-validation.md)。
 
 ## 创建第一个注解控制器
 
@@ -62,7 +64,7 @@ curl -i http://127.0.0.1:9501/helloAnnotation
 
 ## 源码依据
 
-- [`easyswoole/http-annotation` 4.2.4 · GitHub](https://github.com/easy-swoole/http-annotation/tree/4.2.4)
+- [`easyswoole/http-annotation` 4.2.5 · GitHub](https://github.com/easy-swoole/http-annotation/tree/4.2.5)
 
-- [HTTP Annotation 4.2.4 README](https://github.com/easy-swoole/http-annotation/blob/4.2.4/README.md)
-- [AnnotationController（4.2.4）](https://github.com/easy-swoole/http-annotation/blob/4.2.4/src/AnnotationController.php)
+- [HTTP Annotation 4.2.5 README](https://github.com/easy-swoole/http-annotation/blob/4.2.5/README.md)
+- [AnnotationController（4.2.5）](https://github.com/easy-swoole/http-annotation/blob/4.2.5/src/AnnotationController.php)

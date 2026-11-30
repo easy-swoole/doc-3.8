@@ -120,9 +120,9 @@ new ResParam(
 
 ## 源码依据
 
-- [`easyswoole/http-annotation` 4.2.4 · GitHub](https://github.com/easy-swoole/http-annotation/tree/4.2.4)
+- [`easyswoole/http-annotation` 4.2.5 · GitHub](https://github.com/easy-swoole/http-annotation/tree/4.2.5)
 
-- [4.2.4 README：响应参数与完整响应示例](https://github.com/easy-swoole/http-annotation/blob/4.2.4/README.md)
-- [ResParam.php（4.2.4）](https://github.com/easy-swoole/http-annotation/blob/4.2.4/src/Bean/Example/ResParam.php)
-- [ResParamType.php（4.2.4）](https://github.com/easy-swoole/http-annotation/blob/4.2.4/src/Bean/Example/ResParamType.php)
-- [Document.php（4.2.4）](https://github.com/easy-swoole/http-annotation/blob/4.2.4/src/Document/Document.php)
+- [4.2.5 README：响应参数与完整响应示例](https://github.com/easy-swoole/http-annotation/blob/4.2.5/README.md)
+- [ResParam.php（4.2.5）](https://github.com/easy-swoole/http-annotation/blob/4.2.5/src/Bean/Example/ResParam.php)
+- [ResParamType.php（4.2.5）](https://github.com/easy-swoole/http-annotation/blob/4.2.5/src/Bean/Example/ResParamType.php)
+- [Document.php（4.2.5）](https://github.com/easy-swoole/http-annotation/blob/4.2.5/src/Document/Document.php)

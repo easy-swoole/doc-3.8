@@ -79,14 +79,14 @@ class User extends AbstractEntity
 }
 ```
 
-只有带 `#[Property]` 的 public、非 static 属性参与输入、查询结果映射、写入和序列化。属性名就是数据库字段名，FastDb 3.1.2 的 `Property` 没有单独的列名映射参数。
+只有带 `#[Property]` 的 public、非 static 属性参与输入、查询结果映射、写入和序列化。属性名就是数据库字段名，FastDb 3.1.4 的 `Property` 没有单独的列名映射参数。
 
 ## Property 常用参数
 
 | 参数 | 作用 |
 | --- | --- |
 | `defaultValue` | 实体初始化默认值 |
-| `convertObject` | 指定实现 `ConvertObjectInterface` 的转换类型 |
+| `convertObject` | 指定 `SplBean` 子类、原生 BackedEnum 或实现 `ConvertBeanInterface` 的转换类型 |
 
 在映射属性上单独添加 `#[PrimaryKey]` 声明主键，每个实体最多一个。数据库自增列额外添加 `#[AutoIncrement]`。从旧版升级时参见[安装页的迁移说明](/FastDb/install.md#从旧版本迁移)。
 
@@ -107,6 +107,8 @@ public int $status;
 - 非 nullable 且无默认值的属性可能保持未初始化，读取前必须确保已赋值或从数据库加载。
 
 实体默认值不等于数据库默认值。插入时实体实际生成的字段值可能覆盖数据库默认值，应根据业务决定默认值放在哪一层。
+
+未声明 PHP 类型的映射属性同样允许 `null`，赋入时直接保留。
 
 ## 构造和 setData
 
@@ -146,6 +148,8 @@ $user->update();
 $user->setData(['name' => 'Bob']);       // 形成待更新变更
 $user->setData(['name' => 'Bob'], true); // 同时接受为新基准
 ```
+
+没有 `OnInitialize` 钩子时，构造数据已提供的字段直接由 `setData()` 转换并建立比较基准。有钩子时，先初始化默认字段，再调用钩子，最后填入构造数据。
 
 ## 序列化
 
@@ -194,8 +198,8 @@ $user = new User([
 
 ## 源码依据
 
-- [`easyswoole/fast-db` 3.1.2 · GitHub](https://github.com/easy-swoole/fast-db/tree/3.1.2)
+- [`easyswoole/fast-db` 3.1.4 · GitHub](https://github.com/easy-swoole/fast-db/tree/3.1.4)
 
-- [AbstractEntity（3.1.2）](https://github.com/easy-swoole/fast-db/blob/3.1.2/src/AbstractInterface/AbstractEntity.php)
-- [Property（3.1.2）](https://github.com/easy-swoole/fast-db/blob/3.1.2/src/Attributes/Property.php)
-- [EntityReflection（3.1.2）](https://github.com/easy-swoole/fast-db/blob/3.1.2/src/Beans/EntityReflection.php)
+- [AbstractEntity（3.1.4）](https://github.com/easy-swoole/fast-db/blob/3.1.4/src/AbstractInterface/AbstractEntity.php)
+- [Property（3.1.4）](https://github.com/easy-swoole/fast-db/blob/3.1.4/src/Attributes/Property.php)
+- [EntityReflection（3.1.4）](https://github.com/easy-swoole/fast-db/blob/3.1.4/src/Beans/EntityReflection.php)

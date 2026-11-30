@@ -9,12 +9,14 @@
 | `#[ApiGroup]` | 控制器类 | 定义接口文档的分组与说明 | [控制器组与接口定义](/Http/AnnotationController/api.md) |
 | `#[Api]` | 公开 Action 方法 | 声明请求方法、参数、说明和示例 | [控制器组与接口定义](/Http/AnnotationController/api.md) |
 | `new Param(...)` / `#[Param(...)]` | `Api::requestParam` 数组 / `onRequest()` 方法 | 定义参数来源、类型、默认值、校验与说明；`onRequest` 上可重复 | [接口参数](/Http/AnnotationController/params.md)、[公共参数](/Http/AnnotationController/common-params.md) |
+| `ObjectParam` / `#[ObjectParam]` | 接口参数、公共参数或 DTO 属性 | 以 DTO 描述嵌套对象，支持输出对象或数组 | [嵌套与多级验证](/Http/AnnotationController/nested-validation.md) |
+| `ListParam` / `#[ListParam]` | 接口参数、公共参数或 DTO 属性 | 定义对象列表、标量列表及多维列表 | [嵌套与多级验证](/Http/AnnotationController/nested-validation.md) |
 | `#[ExtendParam]` | 覆盖父类的 `onRequest()` 方法 | 继承父类公共参数定义 | [公共参数与继承](/Http/AnnotationController/common-params.md) |
 | `#[PreCall]` | 控制器类或 Action 方法 | 在解析前或 Action 前执行回调 | [前置回调与属性注入](#前置回调与属性注入) |
 | `#[Di]` | 公开或受保护的属性 | 从 DI 容器注入属性 | [前置回调与属性注入](#前置回调与属性注入) |
 | `#[Context]` | 公开或受保护的属性 | 从协程上下文注入属性 | [前置回调与属性注入](#前置回调与属性注入) |
 
-前五个类位于 `EasySwoole\HttpAnnotation\Attributes`，`Di` 和 `Context` 位于 `EasySwoole\HttpAnnotation\Attributes\Property`。`Required`、`Min`、`IsEmail` 等是 `Param::validate` 中的**验证规则对象**，不属于上表的 Attribute；规则清单见[Attribute 验证规则](/Http/AnnotationController/validation-rules.md)。
+参数与接口定义类位于 `EasySwoole\HttpAnnotation\Attributes`，`Di` 和 `Context` 位于 `EasySwoole\HttpAnnotation\Attributes\Property`。`Required`、`Min`、`IsEmail` 等是 `Param::validate` 中的**验证规则对象**，不属于上表的 Attribute；规则清单见[Attribute 验证规则](/Http/AnnotationController/validation-rules.md)。
 
 ## `ApiGroup`：控制器组
 
@@ -37,7 +39,6 @@ class Order extends AnnotationController
 ```php
 #[Api(
     allowMethod: HttpMethod::POST,
-    acceptContentType: ContentType::JSON,
     requestParam: [new Param(name: 'name', from: ParamFrom::JSON)],
     description: '创建订单'
 )]
@@ -50,16 +51,14 @@ public function create(string $name): void
 | 构造参数 | 类型 / 默认值 | 含义 |
 | --- | --- | --- |
 | `allowMethod` | `HttpMethod`，默认 `GET` | 单个 HTTP 方法：`GET`、`POST`、`PUT`、`DELETE`、`HEAD`、`PATCH`、`OPTIONS` |
-| `registerRouter` | `bool`，默认 `false` | 当前 4.x 尚未实现自动注册路由，设置为 `true` 也不能代替 Router |
-| `requestParam` | `Param[]`，默认 `[]` | 本 Action 的请求参数声明 |
+| `requestParam` | `Param[]\|ObjectParam\|ListParam`，默认 `[]` | 本 Action 的请求参数声明 |
 | `responseParam` | `ResParam[]`，默认 `[]` | 定义响应字段；生成的 HTML 会显示四列“响应参数”表，见[响应参数与示例](/Http/AnnotationController/response-params.md) |
 | `requestExamples` | 示例对象数组，默认 `[]` | 请求样例，如 `Array2Json`、`ArrayForm`、`Raw` |
 | `responseExamples` | 示例对象数组，默认 `[]` | 完整响应的成功/失败样例；与 `responseParam` 独立配置 |
 | `description` | `string\|Text\|Markdown\|null`，默认 `null` | 接口说明 |
 | `deprecated` | `bool`，默认 `false` | 在文档中标记废弃，不会禁止访问 |
-| `acceptContentType` | `ContentType\|null`，GET/HEAD 默认 `null`，其余方法默认 `FORM_DATA` | 声明允许的请求体来源；可选 `FORM_DATA`、`FORM_URLENCODED`、`JSON`、`XML`、`RAW` |
 
-`GET`/`HEAD` 不能设置请求体 Content-Type；`ContentType::JSON` 应配 `ParamFrom::JSON`，`FORM_DATA` 可配 `POST` 或 `FILE`，`FORM_URLENCODED` 配 `POST`，`XML` 配 `XML`，`RAW` 配 `RAW_POST`。`GET`、`HEADER`、`COOKIE` 等非请求体来源可与适用的方法组合。`Api` 会检查请求方法和定义一致性，**不会自动生成自定义路由**。
+`Api::$acceptContentType` 由参数来源自动推导：`POST` 为 URL 编码表单，存在 `FILE` 时为 multipart 表单，`JSON`、`XML`、`RAW_POST` 分别对应各自请求体格式。`GET`/`HEAD` 禁止请求体来源，互斥的请求体来源混用会抛出配置异常。`GET`、`HEADER`、`COOKIE` 等非请求体来源可与适用的方法组合。`Api` 会检查请求方法和定义一致性，**不会自动生成自定义路由**。
 
 ## `Param`：参数定义
 
@@ -76,13 +75,13 @@ new Param(
 
 | 构造参数 | 类型 / 默认值 | 含义 |
 | --- | --- | --- |
-| `name` | `string`，必填 | 参数名；普通形参模式下必须与 Action 形参名一致 |
+| `name` | `string`，默认空字符串，顶层命名参数需填写；DTO 属性可推断 | 参数名；普通形参模式下必须与 Action 形参名一致 |
 | `from` | `ParamFrom\|array`，默认 `GET` | 来源；数组按顺序取第一个命中的值。可用 `GET`、`POST`、`JSON`、`XML`、`RAW_POST`、`FILE`、`HEADER`、`COOKIE`、`DI`、`CONTEXT` |
 | `validate` | 验证规则对象数组，默认 `[]` | 如 `new Required()`、`new Min(1)`；详细用法见[参数验证](/Http/AnnotationController/validation.md) |
 | `value` | `mixed`，默认 `null` | 未取到参数时的默认值 |
 | `deprecated` | `bool`，默认 `false` | 在文档中标记该参数废弃 |
 | `description` | `string\|Text\|null`，默认 `null` | 参数说明；**不接受 `Markdown`** |
-| `type` | `ParamType\|null`，默认 `STRING` | 取到值后的类型转换；可用 `STRING`、`INT`、`DOUBLE`、`REAL`、`FLOAT`、`BOOLEAN`、`FILE`、`NULL_WHILE_EMPTY`；`null` 保留原值 |
+| `type` | `ParamType\|null`，默认 `STRING` | 取到值后的类型转换；可用 `STRING`、`INT`、`FLOAT`、`BOOLEAN`、`ARRAY`、`OBJECT`、`FILE`、`NULL_WHILE_EMPTY`；`null` 保留原值 |
 | `ignoreAction` | `string[]`，默认 `[]` | 仅用于 `onRequest()` 的公共参数，列出跳过的 Action 方法名 |
 | `ignorePassArgWhenNotSet` | `bool`，默认 `false` | Action 用单个 `array` 形参接收参数时，未实际取到该参数就不放进数组 |
 
@@ -144,8 +143,8 @@ protected function onRequest(?string $action, ?array $data = null): ?bool
 
 ## 源码依据
 
-- [`easyswoole/http-annotation` 4.2.4 · GitHub](https://github.com/easy-swoole/http-annotation/tree/4.2.4)
+- [`easyswoole/http-annotation` 4.2.5 · GitHub](https://github.com/easy-swoole/http-annotation/tree/4.2.5)
 
-- [4.2.4 README](https://github.com/easy-swoole/http-annotation/blob/4.2.4/README.md)
-- [Attributes 源码目录（4.2.4）](https://github.com/easy-swoole/http-annotation/tree/4.2.4/src/Attributes)
-- [AttributeCache（4.2.4）](https://github.com/easy-swoole/http-annotation/blob/4.2.4/src/AttributeCache.php)
+- [4.2.5 README](https://github.com/easy-swoole/http-annotation/blob/4.2.5/README.md)
+- [Attributes 源码目录（4.2.5）](https://github.com/easy-swoole/http-annotation/tree/4.2.5/src/Attributes)
+- [AttributeCache（4.2.5）](https://github.com/easy-swoole/http-annotation/blob/4.2.5/src/Runtime/AttributeCache.php)

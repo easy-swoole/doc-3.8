@@ -134,7 +134,7 @@ FastDb::getInstance()->reset();             // 重置所有已创建连接池
 
 ## 归还连接时的事务策略
 
-FastDb 3.1.2 使用 `EasySwoole\FastDb\Mysql\TransactionRecycleAction` 配置归还行为。请在 `addDb()` 注册连接前设置。
+FastDb 3.1.4 使用 `EasySwoole\FastDb\Mysql\TransactionRecycleAction` 配置归还行为。请在 `addDb()` 注册连接前设置。
 
 | 枚举值 | 行为 |
 | --- | --- |
@@ -174,8 +174,8 @@ $action = $config->getTransactionRecycleAction();
 
 ## 源码依据
 
-- [`easyswoole/fast-db` 3.1.2 · GitHub](https://github.com/easy-swoole/fast-db/tree/3.1.2)
+- [`easyswoole/fast-db` 3.1.4 · GitHub](https://github.com/easy-swoole/fast-db/tree/3.1.4)
 
-- [FastDb（3.1.2）](https://github.com/easy-swoole/fast-db/blob/3.1.2/src/FastDb.php)
-- [Config（3.1.2）](https://github.com/easy-swoole/fast-db/blob/3.1.2/src/Config.php)
-- [MySQL Pool（3.1.2）](https://github.com/easy-swoole/fast-db/blob/3.1.2/src/Mysql/Pool.php)
+- [FastDb（3.1.4）](https://github.com/easy-swoole/fast-db/blob/3.1.4/src/FastDb.php)
+- [Config（3.1.4）](https://github.com/easy-swoole/fast-db/blob/3.1.4/src/Config.php)
+- [MySQL Pool（3.1.4）](https://github.com/easy-swoole/fast-db/blob/3.1.4/src/Mysql/Pool.php)

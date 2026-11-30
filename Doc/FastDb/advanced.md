@@ -1,14 +1,16 @@
 # 转换与关联
 
-本章以 FastDb `3.1.2` 为准。先按[实体与字段映射](/FastDb/entity.md)创建 `users` 表、`App\Model\User`，并按[连接配置](/FastDb/connection.md)注册连接。下面的字段示例需要在原有 `User` 类中**替换或新增**对应属性，不是创建多个同名实体类。代码块中的 `use` 导入语句应放在 PHP 文件的 `namespace` 后、类声明前；属性和方法放在类的大括号内。
+本章以 FastDb `3.1.4` 为准。先按[实体与字段映射](/FastDb/entity.md)创建 `users` 表、`App\Model\User`，并按[连接配置](/FastDb/connection.md)注册连接。下面的字段示例需要在原有 `User` 类中**替换或新增**对应属性，不是创建多个同名实体类。代码块中的 `use` 导入语句应放在 PHP 文件的 `namespace` 后、类声明前；属性和方法放在类的大括号内。
 
 ## 转换在什么时候发生
 
-`#[Property]` 有两种字段转换方式：
+`#[Property(convertObject: ...)]` 支持以下转换类型：
 
 | 方式 | 实体属性 | 输入时 | `toArray()`、插入、更新时 |
 | --- | --- | --- | --- |
-| `convertObject` | 实现 `ConvertObjectInterface` 的对象 | 调用 `toObject()` | 调用对象的 `toValue()` |
+| `ConvertBeanInterface` | 自定义值对象或转换器 | 调用 `toObject()` | 调用 `toValue()` |
+| `SplBean` 子类 | JSON 对象 | 从数组或 JSON 构造 Bean | 调用 `__toString()` |
+| 原生 BackedEnum | int/string 枚举 | 按 backing value 映射 | 输出枚举的 `value` |
 
 数据库查询结果、构造函数中的数据和 `setData()` 都会经过输入转换。实体的 `toArray()` 使用**输出转换值**，不等于转换对象自己的 `toArray()`。`update()` 比较转换后的数据库值，因此对象内部修改也能被识别，成功保存后不会反复更新未变化字段。
 
@@ -17,7 +19,7 @@
 示例表已有 `tags JSON DEFAULT NULL`。在 `App/Model/User.php` 中，把原来的 `public ?string $tags;` **替换**成：
 
 ```php
-use EasySwoole\FastDb\AbstractInterface\ConvertList;
+use EasySwoole\FastDb\Convert\ConvertList;
 use EasySwoole\FastDb\Attributes\Property;
 
 // 放在 User 类内，不能与原来的 string $tags 并存。
@@ -50,12 +52,11 @@ if (!$user->update()) {
 var_dump($user->toArray()['tags']);       // '["php","swoole"]'，不是 PHP 数组。
 ```
 
-`ConvertList::toObject()` 接受 JSON 字符串或 PHP 数组；`append(null)` 不追加。普通 `ConvertList` 的 `remove($value, $strict)` 按值删除并保留原数组键；留下不连续键时，`toValue()` 可能编码成 JSON 对象。若需要列表 JSON，可以重新排列索引：
+`ConvertList::toObject()` 接受 JSON 字符串或 PHP 数组；`append(null)` 不追加。从连续列表删除元素后会重新编号，JSON 保持数组形式。原数据使用字符串键或稀疏整数键时，普通列表保留剩余键，JSON 可能呈现对象形式。类型化列表的 `toValue()` 始终整理为 JSON 数组。
 
 ```php
 $user->tags->remove('php', true);
-$user->tags = new ConvertList(array_values($user->tags->toArray()));
-$user->update();
+$user->update(); // 原来的连续列表无需手动重新编号。
 ```
 
 SQL `NULL` 和 JSON 空数组是两种值：
@@ -70,9 +71,9 @@ $user->update(); // JSON []。
 
 可空属性收到 `null` 会保持 `null`；非可空 `ConvertList` 属性收到 `null` 时，转换器会生成空列表。
 
-## JSON 对象：ConvertBean
+## JSON 对象：SplBean
 
-如果 JSON 列保存一个结构化对象，可以继承 `ConvertBean`。先给示例表增加字段：
+如果 JSON 列保存一个结构化对象，可以继承 `SplBean`。先给示例表增加字段：
 
 ```sql
 ALTER TABLE users ADD COLUMN profile JSON DEFAULT NULL;
@@ -85,9 +86,9 @@ ALTER TABLE users ADD COLUMN profile JSON DEFAULT NULL;
 
 namespace App\Model;
 
-use EasySwoole\FastDb\AbstractInterface\ConvertBean;
+use EasySwoole\Spl\SplBean;
 
-class Profile extends ConvertBean
+class Profile extends SplBean
 {
     public string $nickname = '';
     public ?string $city = null;
@@ -116,11 +117,11 @@ var_dump($user->profile->toArray()); // ['nickname' => '小明', 'city' => '上�
 var_dump($user->toArray()['profile']); // JSON 字符串。
 ```
 
-`ConvertBean::toObject()` 从 JSON 字符串或数组恢复 Bean，`toValue()` 输出供数据库存储的 JSON 字符串。
+FastDb 从 JSON 字符串或数组恢复 `SplBean`，写入数据库和比较变化时通过 `__toString()` 输出 JSON 字符串。
 
 ## JSON 对象数组：类型化 ConvertList
 
-FastDb `3.1.2` 的 `ConvertList` 可以通过 `itemClass()` 指定列表元素的 Bean 类型。先增加列：
+FastDb `3.1.4` 的 `ConvertList` 可以通过 `itemClass()` 指定列表元素的 Bean 类型。先增加列：
 
 ```sql
 ALTER TABLE users ADD COLUMN contacts JSON DEFAULT NULL;
@@ -133,9 +134,9 @@ ALTER TABLE users ADD COLUMN contacts JSON DEFAULT NULL;
 
 namespace App\Model;
 
-use EasySwoole\FastDb\AbstractInterface\ConvertBean;
+use EasySwoole\Spl\SplBean;
 
-class Contact extends ConvertBean
+class Contact extends SplBean
 {
     public string $name = '';
     public string $phone = '';
@@ -149,7 +150,7 @@ class Contact extends ConvertBean
 
 namespace App\Model;
 
-use EasySwoole\FastDb\AbstractInterface\ConvertList;
+use EasySwoole\FastDb\Convert\ConvertList;
 
 class ContactList extends ConvertList
 {
@@ -202,9 +203,9 @@ var_dump($user->contacts->toArray()[0]->phone);       // '13900000000'
 
 namespace App\Model;
 
-use EasySwoole\FastDb\AbstractInterface\ConvertBean;
+use EasySwoole\Spl\SplBean;
 
-class ContactAddress extends ConvertBean
+class ContactAddress extends SplBean
 {
     public string $city = '';
 }
@@ -238,7 +239,7 @@ var_dump($user->contacts->first()->address instanceof ContactAddress); // true
 示例表已有 `created_at DATETIME NOT NULL`。在 `User` 类中，把原来的 `public string $created_at;` **替换**为：
 
 ```php
-use EasySwoole\FastDb\AbstractInterface\ConvertDateTime;
+use EasySwoole\FastDb\Convert\ConvertDateTime;
 
 #[Property(convertObject: ConvertDateTime::class)]
 public ConvertDateTime $created_at;
@@ -257,7 +258,7 @@ $user->update();
 
 `toObject()` 接受日期字符串、`DateTimeInterface`、整数 Unix 时间戳或 `null`；已有日期对象会复制，避免共享可变实例。非可空属性初始化时以 `null` 调用转换器，会得到当前时间。`toValue()` 通常输出 `Y-m-d H:i:s`，有微秒时输出 `Y-m-d H:i:s.u`；如需保留微秒，数据库列应使用 `DATETIME(6)`。MySQL `DATETIME` 不存时区，请统一 PHP 与数据库时区；空字符串和非法 MySQL 日期（包括零日期）会抛异常。
 
-3.1.2 对标准 MySQL 日期字符串校验后直接保留解析实例，保持默认时区和微秒精度。例如：
+3.1.4 对标准 MySQL 日期字符串校验后直接保留解析实例，保持默认时区和微秒精度。例如：
 
 ```php
 $date = ConvertDateTime::toObject('2026-11-20 12:34:56.123456');
@@ -266,9 +267,51 @@ echo $date->toValue(); // 2026-11-20 12:34:56.123456
 
 如果数据库列允许 `NULL`，属性可声明为 `?ConvertDateTime`；此时 `setData(['created_at' => null])` 会写入 SQL `NULL`，不会转换成当前时间。
 
+## 日期与时间戳
+
+MySQL `DATE` 列可用 `ConvertDate`，解析后时分秒归零，输出 `Y-m-d`。保存 Unix 秒级整数的列可用 `ConvertTimestamp`，输出整数时间戳。以下声明用于实体属性，数据库需先有对应列。
+
+```php
+use EasySwoole\FastDb\Convert\ConvertDate;
+use EasySwoole\FastDb\Convert\ConvertTimestamp;
+
+#[Property(convertObject: ConvertDate::class)]
+public ?ConvertDate $birthday;
+
+#[Property(convertObject: ConvertTimestamp::class)]
+public ?ConvertTimestamp $login_at;
+```
+
+`ConvertTimestamp::toObject()` 接受整数、纯整数字符串、日期字符串或 `DateTimeInterface`。日期字符串没有时区时使用 PHP 默认时区，输出通过 `toValue()` 读取。
+
+## 原生枚举
+
+PHP 原生的 int/string BackedEnum 可以直接用于 `convertObject`。例如将下面的枚举保存在 `App/Model/UserStatus.php`，并在数据库中增加对应的 `status` 整数列或使用现有列：
+
+```php
+<?php
+
+namespace App\Model;
+
+enum UserStatus: int
+{
+    case Disabled = 0;
+    case Enabled = 1;
+}
+```
+
+在实体中声明：
+
+```php
+#[Property(convertObject: UserStatus::class)]
+public UserStatus $status = UserStatus::Enabled;
+```
+
+数据库值按枚举映射，输出和写入使用枚举的 backing value。非可空枚举没有默认值时保持未初始化，须由构造数据或 `setData()` 赋值。需要处理未知值或使用自定义映射时，实现下面的 `ConvertBeanInterface`。
+
 ## 自定义转换：枚举
 
-数据库保存数字、业务代码使用枚举时，可以实现 `ConvertObjectInterface`。先增加示例列：
+数据库保存数字、业务代码使用枚举时，可以实现 `ConvertBeanInterface`。先增加示例列：
 
 ```sql
 ALTER TABLE users
@@ -282,9 +325,9 @@ ALTER TABLE users
 
 namespace App\Model;
 
-use EasySwoole\FastDb\AbstractInterface\ConvertObjectInterface;
+use EasySwoole\Spl\AbstractInterface\ConvertBeanInterface;
 
-enum SexEnum: int implements ConvertObjectInterface
+enum SexEnum: int implements ConvertBeanInterface
 {
     case UNKNOWN = 0;
     case MALE = 1;
@@ -329,14 +372,14 @@ var_dump($user->sex === SexEnum::MALE); // true
 
 ## JSON 转换失败
 
-`ConvertBean` 和 `ConvertList` 的 JSON 解析使用 `JSON_THROW_ON_ERROR`。空字符串、损坏文本、非法 UTF-8 和超出解析深度的 JSON 都会抛出 `JsonException`。合法 JSON 的 `null`、布尔值、数字或字符串不符合这两个转换器的数据结构要求，会抛出 `InvalidArgumentException`；JSON 对象和数组仍解码为 PHP 数组。PHP `null` 与 JSON 文本 `'null'` 分别按上述默认值和结构规则处理。
+`SplBean` 字段和 `ConvertList` 的 JSON 解析使用 `JSON_THROW_ON_ERROR`。空字符串、损坏文本、非法 UTF-8 和超出解析深度的 JSON 都会抛出 `JsonException`。合法 JSON 的 `null`、布尔值、数字或字符串不符合这两个转换器的数据结构要求，会抛出 `InvalidArgumentException`；JSON 对象和数组仍解码为 PHP 数组。PHP `null` 与 JSON 文本 `'null'` 分别按上述默认值和结构规则处理。
 
 实体构造、`setData()` 和查询结果转换会向调用方传播这些异常。实体可空属性接收 PHP `null` 时仍保留 null，不调用转换器；非空属性使用转换器定义的默认对象或空列表约定。
 
 需要“解析失败时返回空列表”等降级行为时，由业务继承转换器并在属性上显式选择：
 
 ```php
-use EasySwoole\FastDb\AbstractInterface\ConvertList;
+use EasySwoole\FastDb\Convert\ConvertList;
 use EasySwoole\FastDb\Attributes\Property;
 
 class TolerantTags extends ConvertList
@@ -357,13 +400,13 @@ class TolerantTags extends ConvertList
 public TolerantTags $tags;
 ```
 
-`ConvertBean` 同样可以通过子类覆盖 `toObject()`，捕获 `JsonException` 后 `return new static([])`，使用子类定义的默认字段初始化。默认对象仍需满足业务 Bean 自身的必填字段约束。
+业务 `SplBean` 若要自定义容错，可同时实现 `EasySwoole\Spl\AbstractInterface\ConvertBeanInterface`，在 `toObject()` 中处理异常。默认对象仍需满足业务字段约束。
 
 示例仅降级 JSON 解析错误；结构错误、类型化列表元素校验和 Bean 初始化异常继续抛出。若业务也要处理结构错误，可在子类中明确增加对应的处理规则。FastDb 不统一吞掉转换异常，也不提供全局自动降级策略。
 
 ## 关联查询
 
-FastDb 的关联是按需执行的独立查询，不是自动 JOIN 或 eager loading。假设 `orders.userId` 指向用户：
+FastDb 默认按需加载关联，列表查询可以显式声明 `withRelations()` 批量预加载。假设 `orders.userId` 指向用户：
 
 ```php
 use EasySwoole\FastDb\Attributes\Relate;
@@ -387,7 +430,7 @@ $user = User::findRecord(1);
 $orders = $user?->orders();
 ```
 
-遍历大量用户后逐个调用 `orders()` 会产生 N+1 查询。列表接口应收集用户 ID 后用 `IN` 批量查询，再由业务代码分组。
+遍历大量用户后逐个调用 `orders()` 会产生 N+1 查询。列表接口可通过下一节的 `withRelations()` 批量加载。
 
 ## 批量预加载关联
 
@@ -395,11 +438,11 @@ $orders = $user?->orders();
 
 ## 源码依据
 
-- [`easyswoole/fast-db` 3.1.2 · GitHub](https://github.com/easy-swoole/fast-db/tree/3.1.2)
+- [`easyswoole/fast-db` 3.1.4 · GitHub](https://github.com/easy-swoole/fast-db/tree/3.1.4)
 
-- [FastDb 3.1.2 README：属性转换](https://github.com/easy-swoole/fast-db/blob/3.1.2/README.md#属性转换)
-- [ConvertList（3.1.2）](https://github.com/easy-swoole/fast-db/blob/3.1.2/src/AbstractInterface/ConvertList.php)
-- [ConvertDateTime（3.1.2）](https://github.com/easy-swoole/fast-db/blob/3.1.2/src/AbstractInterface/ConvertDateTime.php)
-- [ConvertBean（3.1.2）](https://github.com/easy-swoole/fast-db/blob/3.1.2/src/AbstractInterface/ConvertBean.php)
-- [FieldCodec（3.1.2）](https://github.com/easy-swoole/fast-db/blob/3.1.2/src/Internal/FieldCodec.php)
-- [Property（3.1.2）](https://github.com/easy-swoole/fast-db/blob/3.1.2/src/Attributes/Property.php)
+- [FastDb 3.1.4 README：属性转换](https://github.com/easy-swoole/fast-db/blob/3.1.4/README.md#属性转换)
+- [ConvertList（3.1.4）](https://github.com/easy-swoole/fast-db/blob/3.1.4/src/Convert/ConvertList.php)
+- [ConvertDateTime（3.1.4）](https://github.com/easy-swoole/fast-db/blob/3.1.4/src/Convert/ConvertDateTime.php)
+- [SPL Bean 源码](https://github.com/easy-swoole/spl/tree/2.2.2)
+- [FieldCodec（3.1.4）](https://github.com/easy-swoole/fast-db/blob/3.1.4/src/Internal/FieldCodec.php)
+- [Property（3.1.4）](https://github.com/easy-swoole/fast-db/blob/3.1.4/src/Attributes/Property.php)

@@ -93,5 +93,5 @@ curl -i 'http://127.0.0.1:9501/validationResult?email=bad'
 - [`easyswoole/easyswoole` 3.8.2 · GitHub](https://github.com/easy-swoole/easyswoole/tree/3.8.2)
 - [`easyswoole/http` 3.2.1 · GitHub](https://github.com/easy-swoole/http/tree/3.2.1)
 
-- [HTTP-Annotation 参数校验异常（4.2.4）](https://github.com/easy-swoole/http-annotation/blob/4.2.4/src/Exception/ParamValidateFail.php)
-- [HTTP-Annotation 校验与错误生成（4.2.4）](https://github.com/easy-swoole/http-annotation/blob/4.2.4/src/Utility.php)
+- [HTTP-Annotation 参数校验异常（4.2.5）](https://github.com/easy-swoole/http-annotation/blob/4.2.5/src/Exception/ParamValidateFail.php)
+- [HTTP-Annotation 校验与错误生成（4.2.5）](https://github.com/easy-swoole/http-annotation/blob/4.2.5/src/Validator/AbstractInterface/AbstractValidator.php)

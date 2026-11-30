@@ -51,7 +51,6 @@ use EasySwoole\HttpAnnotation\AnnotationController;
 use EasySwoole\HttpAnnotation\Attributes\Api;
 use EasySwoole\HttpAnnotation\Attributes\ApiGroup;
 use EasySwoole\HttpAnnotation\Attributes\Param;
-use EasySwoole\HttpAnnotation\Enum\ContentType;
 use EasySwoole\HttpAnnotation\Enum\HttpMethod;
 use EasySwoole\HttpAnnotation\Enum\ParamFrom;
 use EasySwoole\HttpAnnotation\Enum\ParamType;
@@ -92,7 +91,6 @@ class UserApi extends AnnotationController
 
     #[Api(
         allowMethod: HttpMethod::POST,
-        acceptContentType: ContentType::JSON,
         requestParam: [
             new Param(
                 name: 'name',
@@ -118,7 +116,7 @@ class UserApi extends AnnotationController
 
     #[Api(
         allowMethod: HttpMethod::PUT,
-        acceptContentType: ContentType::JSON,
+
         requestParam: [
             new Param(name: 'id', from: ParamFrom::GET, type: ParamType::INT),
             new Param(name: 'name', from: ParamFrom::JSON, validate: [new NotEmpty()]),
@@ -185,4 +183,4 @@ Controller → Service → Repository → Database/Cache
 
 ## 版本与 GitHub
 
-- [`easyswoole/http-annotation` 4.2.4 · GitHub](https://github.com/easy-swoole/http-annotation/tree/4.2.4)
+- [`easyswoole/http-annotation` 4.2.5 · GitHub](https://github.com/easy-swoole/http-annotation/tree/4.2.5)

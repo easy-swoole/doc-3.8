@@ -1,6 +1,6 @@
 # Attribute 验证规则
 
-本章以 EasySwoole HTTP Annotation 4.2.4 为准。内置 Validator 位于：
+本章以 EasySwoole HTTP Annotation 4.2.5 为准。内置 Validator 位于：
 
 ```php
 EasySwoole\HttpAnnotation\Validator
@@ -8,7 +8,7 @@ EasySwoole\HttpAnnotation\Validator
 
 验证规则写在 `Param` 的 `validate` 数组中。一个参数可以组合多条规则，框架按顺序执行，遇到第一条失败规则时抛出 `ParamValidateFail`。
 
-验证 JSON 对象和数组时，使用新增的 `ObjectShape` 与 `Each`；完整控制器、请求与文档 Example 见[嵌套与多级验证](/Http/AnnotationController/nested-validation.md)。
+验证 JSON 对象和数组时，使用新增的 `ObjectParam` 与 `ListParam`；完整控制器、请求与文档 Example 见[嵌套与多级验证](/Http/AnnotationController/nested-validation.md)。
 
 ## 从一个完整例子开始
 
@@ -23,7 +23,6 @@ use EasySwoole\HttpAnnotation\AnnotationController;
 use EasySwoole\HttpAnnotation\Attributes\Api;
 use EasySwoole\HttpAnnotation\Attributes\ApiGroup;
 use EasySwoole\HttpAnnotation\Attributes\Param;
-use EasySwoole\HttpAnnotation\Enum\ContentType;
 use EasySwoole\HttpAnnotation\Enum\HttpMethod;
 use EasySwoole\HttpAnnotation\Enum\ParamFrom;
 use EasySwoole\HttpAnnotation\Enum\ParamType;
@@ -39,7 +38,6 @@ class ValidationDemo extends AnnotationController
 {
     #[Api(
         allowMethod: HttpMethod::POST,
-        acceptContentType: ContentType::JSON,
         requestParam: [
             new Param(
                 name: 'name',
@@ -109,7 +107,7 @@ curl -i -X POST http://127.0.0.1:9501/validation-demo \
 | 规则 | 用法 | 说明 |
 | --- | --- | --- |
 | `Required` | `new Required()` | 参数必须实际传入，但不检查内容是否为空 |
-| `NotEmpty` | `new NotEmpty()` | 值不能为空；整数 `0` 和字符串 `'0'`允许 |
+| `NotEmpty` | `new NotEmpty()` | 值不能为空；`0`、`0.0`、`'0'`、`false` 和空白字符串均允许 |
 | `RequiredIf` | `new RequiredIf('type', 'company')` | 关联字段等于指定值时必填 |
 | `RequiredWith` | `new RequiredWith(['password'])` | 列表中任一字段已传且非空时必填 |
 | `RequiredWithout` | `new RequiredWithout(['email'])` | 列表中任一字段未传或为空时必填 |
@@ -150,7 +148,7 @@ new Param(
 )
 ```
 
-`type: null` 保留未传入时的 `null`，使 `Optional` 可以准确跳过后续规则。`Optional*`、`IgnoreValidatorWhenEmpty` 不能与 `Required*`、`NotEmpty` 用在同一个 Param 中；4.2.4 会把这种配置直接判为冲突。
+`type: null` 保留未传入时的 `null`，使 `Optional` 可以准确跳过后续规则。`Optional*`、`IgnoreValidatorWhenEmpty` 不能与 `Required*`、`NotEmpty` 用在同一个 Param 中；4.2.5 会把这种配置直接判为冲突。
 
 ### `IgnoreValidatorWhenEmpty`：空值跳过验证
 
@@ -183,7 +181,7 @@ new Param(
 | `?limit=10` | `'10'` | 验证通过 |
 | `?limit=abc` | `'abc'` | `Integer` 验证失败 |
 
-`ParamType::NULL_WHILE_EMPTY` 只负责把显式传入的 `null`、空字符串或空数组转换为 `null`，不会自行跳过验证；需要搭配 `IgnoreValidatorWhenEmpty`。在 `ObjectShape` 的子字段中使用该规则时，空值判断也相同。
+`ParamType::NULL_WHILE_EMPTY` 只负责把显式传入的 `null`、空字符串或空数组转换为 `null`，不会自行跳过验证；需要搭配 `IgnoreValidatorWhenEmpty`。在 `ObjectParam` 的 DTO 子字段中使用该规则时，空值判断也相同。
 
 ### 条件必填示例
 
@@ -212,7 +210,7 @@ new Param(
 | `AllDigital` | `new AllDigital()` | 全部是数字字符，允许前导零 |
 | `Min` | `new Min(1)` | 数值大于或等于下限 |
 | `Max` | `new Max(100)` | 数值小于或等于上限 |
-| `Between` | `new Between(1, 100)` | 数值位于闭区间，建议配合 `IsNumeric` |
+| `Between` | `new Between(1, 100)` | 要求 is_numeric，数值位于闭区间 |
 | `MultipleOf` | `new MultipleOf(0.25)` | 必须是给定数值的整数倍 |
 | `Decimal` | `new Decimal(2)` | 小数精度最多为 2 位 |
 | `Money` | `new Money(2)` | 金额文本，小数最多为 2 位 |
@@ -269,7 +267,7 @@ new Param('callbackUrl', from: ParamFrom::JSON, validate: [
 | `Length` | `new Length(10)` | 字节长度等于 10；数组则比较元素数 |
 | `MinLength` | `new MinLength(2)` | 最小字节长度；数组则比较元素数 |
 | `MaxLength` | `new MaxLength(20)` | 最大字节长度；数组则比较元素数 |
-| `BetweenLen` | `new BetweenLen(2, 20)` | 字节长度区间，不接受数组 |
+| `BetweenLen` | `new BetweenLen(2, 20)` | 字节长度区间；数组按元素数量比较 |
 | `MbLength` | `new MbLength(10)` | 多字节字符数等于 10 |
 | `MinMbLength` | `new MinMbLength(2)` | 最小多字节字符数 |
 | `MaxMbLength` | `new MaxMbLength(20)` | 最大多字节字符数 |
@@ -283,6 +281,8 @@ new Param('name', from: ParamFrom::JSON, validate: [
     new BetweenMbLen(2, 20),
 ]);
 ```
+
+`MbLength`、`MinMbLength`、`MaxMbLength` 和 `BetweenMbLen` 只接受字符串或数字。
 
 `Length` 使用字节数，一个 UTF-8 中文通常占多个字节；`MbLength` 才更接近用户理解的字符数量。
 
@@ -330,8 +330,8 @@ new Param('ids', from: ParamFrom::JSON, type: null, validate: [
 | --- | --- | --- |
 | `EqualWithColumn` | `new EqualWithColumn('password', true)` | 当前值等于另一个参数 |
 | `DifferentWithColumn` | `new DifferentWithColumn('oldPassword', true)` | 当前值不同于另一个参数 |
-| `BigThanColumn` | `new BigThanColumn('min')` | 当前值严格大于另一个参数 |
-| `SmallThanColumn` | `new SmallThanColumn('max')` | 当前值严格小于另一个参数 |
+| `BigThanColumn` | `new BigThanColumn('min')` | 两个值均须为数值，当前值严格大于另一个参数 |
+| `SmallThanColumn` | `new SmallThanColumn('max')` | 两个值均须为数值，当前值严格小于另一个参数 |
 
 确认密码示例：
 
@@ -412,57 +412,29 @@ $appointment = new Param(
 
 ### 限制两个时间字段的跨度
 
-4.2.4 的上游说明列出了 `DateDiffWithColumn`，同一发布标签的源码缺少该 Validator 类。在 4.2.4 中直接实例化会报类找不到。只要求结束时间严格晚于开始时间时，可使用上面的 `DateAfterColumn`。如果还要限制跨度，使用 `Func` 加静态方法。 [4.2.4 规则说明](https://github.com/easy-swoole/http-annotation/blob/4.2.4/Validate.md#datediffwithcolumn) · [4.2.4 验证器目录](https://github.com/easy-swoole/http-annotation/tree/4.2.4/src/Validator)
-
-新建 `App/Validator/TimeRangeValidator.php`。这里允许起止相等，上限为 36 小时且不包含边界。
+`DateDiffWithColumn` 放在结束时间字段上，要求 `0 <= 结束时间 - 开始时间 < maxSeconds`。允许两者相等，恰好达到上限不通过；需要严格晚于开始时间时可再加 `DateAfterColumn`。
 
 ```php
-<?php
+use EasySwoole\HttpAnnotation\Validator\DateDiffWithColumn;
 
-namespace App\Validator;
-
-use EasySwoole\HttpAnnotation\Validator\Bean\ValidateRequest;
-
-final class TimeRangeValidator
-{
-    public static function under36Hours(ValidateRequest $context): bool
-    {
-        $start = ($context->allDefineParams['startAt'] ?? null)?->parsedValue();
-        $end = $context->validateParam->parsedValue();
-        if (!is_string($start) || !is_string($end)) {
-            return false;
-        }
-
-        $startTime = strtotime($start);
-        $endTime = strtotime($end);
-        if ($startTime === false || $endTime === false) {
-            return false;
-        }
-
-        $seconds = $endTime - $startTime;
-        return $seconds >= 0 && $seconds < 36 * 3600;
-    }
-}
+$requestParam = [
+    new Param('startAt', from: ParamFrom::JSON, validate: [
+        new Required(),
+        new DateFormat('Y-m-d H:i:s'),
+    ]),
+    new Param('endAt', from: ParamFrom::JSON, validate: [
+        new Required(),
+        new DateFormat('Y-m-d H:i:s'),
+        new DateDiffWithColumn(
+            compare: 'startAt',
+            maxSeconds: 36 * 3600,
+            errorMsg: '结束时间必须不早于开始时间，且跨度小于 36 小时',
+        ),
+    ]),
+];
 ```
 
-在控制器顶部导入 `App\Validator\TimeRangeValidator` 和 `EasySwoole\HttpAnnotation\Validator\Func`。将下面两项按顺序放入同一个 `Api::requestParam`，两个字段先校验格式，结束时间再检查跨度。
-
-```php
-new Param('startAt', from: ParamFrom::JSON, validate: [
-    new Required(),
-    new DateFormat('Y-m-d H:i:s'),
-]),
-new Param('endAt', from: ParamFrom::JSON, validate: [
-    new Required(),
-    new DateFormat('Y-m-d H:i:s'),
-    new Func(
-        func: [TimeRangeValidator::class, 'under36Hours'],
-        errorMsg: '结束时间必须不早于开始时间，且跨度小于 36 小时',
-    ),
-]),
-```
-
-例如两者都是 `2026-11-17 09:00:00` 时通过。结束时间为 `2026-11-18 21:00:00` 时恰好相差 36 小时，在这段时间没有时区偏移变化的情况下会被拒绝。
+将上述两项加入 `Api::requestParam`，并按前文导入 `Param`、`ParamFrom`、`Required` 和 `DateFormat`。两个值应为日期字符串；差值按实际秒数计算，支持小数秒。引用字段不存在、`compare` 为空或上限小于等于零属于配置错误。该规则也可比较同一个 DTO 内的兄弟字段。
 
 ## 文件规则
 
@@ -610,4 +582,4 @@ new Param('price', from: ParamFrom::JSON, type: null, validate: [
 
 ## 版本与 GitHub
 
-- [`easyswoole/http-annotation` 4.2.4 · GitHub](https://github.com/easy-swoole/http-annotation/tree/4.2.4)
+- [`easyswoole/http-annotation` 4.2.5 · GitHub](https://github.com/easy-swoole/http-annotation/tree/4.2.5)

@@ -1,226 +1,176 @@
 # 嵌套与多级验证
 
-HTTP-Annotation 4.2.2 起提供 `ObjectShape` 和 `Each`。普通 `Param` 校验一个顶层字段；当 JSON 请求中还有对象、列表或更深层对象时，可以递归组合两个验证器：
+HTTP-Annotation **4.2.5** 使用 `ObjectParam` 描述对象，`ListParam` 描述列表。DTO 的公开非静态属性使用 `#[Param]`、`#[ObjectParam]` 或 `#[ListParam]` 定义规则。组件先完成字段转换和验证，再把结果注入 Action。
 
-| 验证器 | 作用 | 适合的数据 |
+| 请求结构 | 定义方式 | Action 接收到的值 |
 | --- | --- | --- |
-| `ObjectShape(params: [...])` | 定义对象内部的字段及各字段规则 | `{"name":"张三"}` |
-| `Each(validate: [...])` | 对列表中每个元素执行相同规则 | `[{"id":1},{"id":2}]` |
+| 单个对象 | `ObjectParam(class: AddressDto::class)` | `AddressDto` |
+| 对象列表 | `ListParam(itemClass: BoxDto::class)` | `list<BoxDto>` |
+| 整数等标量列表 | `ListParam(itemType: ParamType::INT, itemValidate: [...])` | 转换后的标量数组 |
+| 多维列表 | `ListParam(itemList: new ListParam(...))` | 嵌套数组 |
 
-例如包裹列表中的每个包裹都有一个危险品详情对象，结构是 `box_list[] → dangerous_detail → id`。在 `Param` 的 `validate` 中写 `Each → ObjectShape → ObjectShape`，即可逐层验证，失败时拿到 `box_list[1].dangerous_detail.id` 这样的完整字段路径。
+## 定义 DTO
 
-## 完整示例：校验运单请求
+新建 `App/Dto/DangerousDetailDto.php`：
 
-在应用项目根目录新建 `App/HttpController/ShippingValidation.php`：
+```php
+<?php
+
+namespace App\Dto;
+
+use EasySwoole\HttpAnnotation\Attributes\Param;
+use EasySwoole\HttpAnnotation\Bean\AbstractDto;
+use EasySwoole\HttpAnnotation\Validator\NotEmpty;
+
+class DangerousDetailDto extends AbstractDto
+{
+    #[Param(description: '危险品标识', validate: [new NotEmpty()])]
+    public string $id;
+}
+```
+
+新建 `App/Dto/BoxDto.php`：
+
+```php
+<?php
+
+namespace App\Dto;
+
+use EasySwoole\HttpAnnotation\Attributes\ObjectParam;
+use EasySwoole\HttpAnnotation\Attributes\Param;
+use EasySwoole\HttpAnnotation\Bean\AbstractDto;
+use EasySwoole\HttpAnnotation\Validator\IsFloat;
+use EasySwoole\HttpAnnotation\Validator\Min;
+use EasySwoole\HttpAnnotation\Validator\MultipleOf;
+use EasySwoole\HttpAnnotation\Validator\Optional;
+
+class BoxDto extends AbstractDto
+{
+    #[Param(description: '包裹长度，最多三位小数', validate: [
+        new IsFloat(),
+        new Min(0.001),
+        new MultipleOf(0.001),
+    ])]
+    public float $box_length;
+
+    #[ObjectParam(description: '危险品详情', validate: [new Optional()])]
+    public ?DangerousDetailDto $dangerous_detail = null;
+}
+```
+
+字段名和类型从 PHP 属性推断，内部 `ObjectParam` 的 DTO 类可以从属性类型推断。显式配置优先于推断值。继承 `AbstractDto` 后可以用 `toArray()` 递归序列化，也可以直接将 DTO 交给 JSON 编码。普通 PHP 类同样可作 DTO。
+
+## 创建接口
+
+新建 `App/HttpController/ShippingValidation.php`：
 
 ```php
 <?php
 
 namespace App\HttpController;
 
+use App\Dto\BoxDto;
 use EasySwoole\HttpAnnotation\AnnotationController;
 use EasySwoole\HttpAnnotation\Attributes\Api;
-use EasySwoole\HttpAnnotation\Attributes\ApiGroup;
-use EasySwoole\HttpAnnotation\Attributes\Param;
-use EasySwoole\HttpAnnotation\Bean\Example\Array2Json;
-use EasySwoole\HttpAnnotation\Enum\ContentType;
+use EasySwoole\HttpAnnotation\Attributes\ListParam;
 use EasySwoole\HttpAnnotation\Enum\HttpMethod;
 use EasySwoole\HttpAnnotation\Enum\ParamFrom;
-use EasySwoole\HttpAnnotation\Enum\ParamType;
 use EasySwoole\HttpAnnotation\Exception\ParamValidateFail;
-use EasySwoole\HttpAnnotation\Validator\Each;
-use EasySwoole\HttpAnnotation\Validator\Integer;
-use EasySwoole\HttpAnnotation\Validator\Min;
 use EasySwoole\HttpAnnotation\Validator\NotEmpty;
-use EasySwoole\HttpAnnotation\Validator\ObjectShape;
-use EasySwoole\HttpAnnotation\Validator\Optional;
-use EasySwoole\HttpAnnotation\Validator\Required;
 
-#[ApiGroup(groupName: 'ShippingValidation', description: '运单请求验证示例')]
 class ShippingValidation extends AnnotationController
 {
     #[Api(
         allowMethod: HttpMethod::POST,
-        acceptContentType: ContentType::JSON,
-        description: '验证包裹列表与发件人信息，不创建真实运单',
         requestParam: [
-            new Param(
+            new ListParam(
                 name: 'box_list',
                 from: ParamFrom::JSON,
-                type: null,
-                description: '至少一个包裹',
-                validate: [
-                    new Required(),
-                    new NotEmpty(),
-                    new Each(validate: [
-                        new ObjectShape(params: [
-                            new Param(
-                                name: 'box_code',
-                                description: '包裹编号',
-                                validate: [new Required(), new NotEmpty()]
-                            ),
-                            new Param(
-                                name: 'quantity',
-                                type: ParamType::INT,
-                                description: '包裹内物品数量',
-                                validate: [new Required(), new Integer(), new Min(1)]
-                            ),
-                            new Param(
-                                name: 'dangerous_detail',
-                                type: null,
-                                description: '可选的危险品详情',
-                                validate: [
-                                    new Optional(),
-                                    new ObjectShape(params: [
-                                        new Param(
-                                            name: 'id',
-                                            description: '危险品标识',
-                                            validate: [new Required(), new NotEmpty()]
-                                        ),
-                                        new Param(
-                                            name: 'packing_instructions',
-                                            description: '包装说明编号',
-                                            validate: [new Required(), new NotEmpty()]
-                                        ),
-                                    ]),
-                                ],
-                                ignorePassArgWhenNotSet: true
-                            ),
-                        ]),
-                    ]),
-                ]
-            ),
-            new Param(
-                name: 'shipper_address',
-                from: ParamFrom::JSON,
-                type: null,
-                description: '发件人地址',
-                validate: [
-                    new Required(),
-                    new NotEmpty(),
-                    new ObjectShape(params: [
-                        new Param('name', description: '发件人姓名', validate: [new Required(), new NotEmpty()]),
-                        new Param('city', description: '发件城市', validate: [new Required(), new NotEmpty()]),
-                    ]),
-                ]
+                itemClass: BoxDto::class,
+                validate: [new NotEmpty()],
+                description: '包裹列表',
             ),
         ],
-        requestExamples: [
-            new Array2Json([
-                'box_list' => [
-                    [
-                        'box_code' => 'BOX-001',
-                        'quantity' => 2,
-                        'dangerous_detail' => [
-                            'id' => 'UN3480',
-                            'packing_instructions' => '965',
-                        ],
-                    ],
-                    ['box_code' => 'BOX-002', 'quantity' => 1],
-                ],
-                'shipper_address' => ['name' => '张三', 'city' => '厦门'],
-            ]),
-        ],
-        responseExamples: [
-            new Array2Json([
-                'code' => 200,
-                'result' => [
-                    'box_list' => [
-                        ['box_code' => 'BOX-001', 'quantity' => 2, 'dangerous_detail' => [
-                            'id' => 'UN3480', 'packing_instructions' => '965',
-                        ]],
-                        ['box_code' => 'BOX-002', 'quantity' => 1],
-                    ],
-                    'shipper_address' => ['name' => '张三', 'city' => '厦门'],
-                ],
-                'msg' => '校验通过',
-            ]),
-        ]
     )]
-    public function create(array $params): void
+    public function create(array $data): void
     {
-        // $params 中已包含逐级验证及类型转换后的值。
-        $this->writeJson(200, $params, '校验通过');
+        // 命名参数数组里的 box_list 为 list<BoxDto>。
+        $this->writeJson(200, [
+            'firstLength' => $data['box_list'][0]->box_length,
+            'boxes' => $data['box_list'],
+        ]);
     }
 
-    protected function onException(\Throwable $throwable): void
+    protected function onException(\Throwable $error): void
     {
-        if ($throwable instanceof ParamValidateFail) {
-            $this->writeJson(422, null, $throwable->getMessage());
+        if ($error instanceof ParamValidateFail) {
+            $this->writeJson(422, ['field' => $error->getParamName()], $error->getMessage());
             return;
         }
-
-        parent::onException($throwable);
+        parent::onException($error);
     }
 }
 ```
 
-这里只定义两个顶层参数。Action 使用单个 `array $params` 形参接收它们；内部的 `box_code`、`quantity`、`dangerous_detail` 等字段不会成为 Action 的独立形参。`requestExamples` 和 `responseExamples` 是接口文档中的完整 JSON 示例，不能代替验证规则。
-
-在已有的 `App/HttpController/Router.php` 的 `initialize()` 方法中增加路由，保留原有路由及 `setPathInfoMode()` 设置：
-
-```php
-$routeCollector->post('/shipping-validation', '/ShippingValidation/create');
-```
-
-服务已启动时执行 `php easyswoole.php server reload`，然后发送与 `requestExamples` 对应的请求：
+重载 Worker 后运行：
 
 ```bash
-curl -i -X POST 'http://127.0.0.1:9501/shipping-validation' \
+curl -i -X POST http://127.0.0.1:9501/shippingValidation/create \
   -H 'Content-Type: application/json' \
-  -d '{"box_list":[{"box_code":"BOX-001","quantity":2,"dangerous_detail":{"id":"UN3480","packing_instructions":"965"}},{"box_code":"BOX-002","quantity":1}],"shipper_address":{"name":"张三","city":"厦门"}}'
+  -d '{"box_list":[{"box_length":1.234,"dangerous_detail":{"id":"UN3481"}}]}'
 ```
 
-成功时 `result` 中保留两个包裹以及发件人信息，第二个包裹没有传 `dangerous_detail`，因此结果中也没有这个键。`quantity` 进入 Action 时是整数。
+请求成功返回 HTTP 200，`firstLength` 为浮点数，`boxes` 递归编码为 JSON 数组。把 `id` 改成空字符串后返回 HTTP 422，`result.field` 为 `box_list[0].dangerous_detail.id`，`msg` 包含对应规则的提示。
 
-把第二个包裹的 `quantity` 改为 `0`，可验证错误路径：
+## 整份请求映射为 DTO
 
-```bash
-curl -i -X POST 'http://127.0.0.1:9501/shipping-validation' \
-  -H 'Content-Type: application/json' \
-  -d '{"box_list":[{"box_code":"BOX-001","quantity":2},{"box_code":"BOX-002","quantity":0}],"shipper_address":{"name":"张三","city":"厦门"}}'
-```
-
-此时 Action 不会执行，`onException()` 返回 422；错误信息中包含 `box_list[1].quantity`。如果第二个包裹传入 `"dangerous_detail":{"id":""}`，错误路径会是 `box_list[1].dangerous_detail.id`。`ParamValidateFail::getParamName()` 也返回相同的完整路径，方便前端定位字段。
-
-## `ObjectShape` 与 `Each` 的组合规则
-
-- 对象使用 `new ObjectShape(params: [new Param(...), ...])`；列表使用 `new Each(validate: [规则...])`。二者可以继续递归组合，例如列表中的对象、对象中的列表，或者二维列表。**同一个 `Param` 上**不能同时放 `ObjectShape` 与 `Each`。
-- 容器参数必须保留 JSON 对象或数组，通常写 `type: null`；否则默认的字符串转换会破坏结构。`Each` 只接受索引从 0 开始、没有断号的 PHP 列表，`ObjectShape` 接受关联数组。
-- 子字段的 `from` 不再从 HTTP 请求单独取值，实际来源是父对象；文档中会继承根参数的来源。子字段不能设置 `ignoreAction`。
-- 子字段遵循普通 `Param` 的类型、默认值、必填和可选规则。缺失的字段默认回填声明的 `value`（通常为 `null`）；设 `ignorePassArgWhenNotSet: true` 则在未传入时省略。未知字段会原样保留，不会自动过滤。
-- 同一个对象的所有兄弟字段会先解析、再校验，所以 `RequiredIf`、`EqualWithColumn` 等跨字段规则能引用**当前对象内**的兄弟字段；它们不会向上查找顶层或外层对象。单纯的 `Each` 列表元素也没有对象兄弟字段上下文。
-- JSON 解码后，空对象 `{}` 和空列表 `[]` 都是 PHP 的 `[]`，因此空结构无法严格区分。需要至少一个元素或字段时，配合 `NotEmpty`。嵌套最多 32 层，超出会抛出定义异常 `Annotation`。
-
-例如在每个包裹对象内，`insured` 为 `true` 时才要求 `declared_value`：
+`Api::requestParam` 可以直接接收单个 `ObjectParam` 或 `ListParam`，从整份请求体构造根对象或列表。以下片段放入控制器，先导入 `App\Dto\BoxDto` 和 `EasySwoole\HttpAnnotation\Attributes\ObjectParam`，其余导入沿用上例。
 
 ```php
-use EasySwoole\HttpAnnotation\Validator\RequiredIf;
-
-// 以下两个 Param 放在同一个 ObjectShape(params: [...]) 中。
-new Param('insured', type: ParamType::BOOLEAN, value: false),
-new Param(
-    'declared_value',
-    type: null,
-    validate: [new RequiredIf('insured', true, true)],
-    ignorePassArgWhenNotSet: true
-),
+#[Api(
+    allowMethod: HttpMethod::POST,
+    requestParam: new ObjectParam(from: ParamFrom::JSON, class: BoxDto::class),
+)]
+public function single(BoxDto $box): void
+{
+    $this->writeJson(200, $box->toArray());
+}
 ```
 
-`RequiredIf` 的第三个参数开启严格比较；这里比较的是同一个包裹内已经转换为布尔值的 `insured`。是否允许负数、金额格式和货币精度是额外规则或业务逻辑，不由 `RequiredIf` 自动保证。
+此接口接收 `{"box_length":1.234}`，Action 的参数就是已验证的 DTO。将根定义换成 `new ListParam(from: ParamFrom::JSON, itemClass: BoxDto::class)` 时，可接收顶层 JSON 数组并用一个 `array` 形参获取列表。
 
-## 文档如何展示多级字段
+## 标量列表与数组模式
 
-生成接口文档时，参数表会把上面的结构展开为 `box_list`、`box_list[]`、`box_list[].quantity`、`box_list[].dangerous_detail.id` 等路径，并列出字段说明、类型和来源。`Array2Json` 展示完整请求或响应示例；“立即尝试”时仍需提交完整 JSON 请求体，不是分别填写每个嵌套子字段。生成方法见[生成接口文档](/Http/AnnotationController/document.md)。
+以下定义可放入 `Api::requestParam` 的数组，先导入 `ListParam`、`ParamFrom`、`ParamType`、`Integer`、`Min`：
 
-下一章：[响应参数与示例](/Http/AnnotationController/response-params.md)。
+```php
+new ListParam(
+    name: 'ids',
+    from: ParamFrom::JSON,
+    itemType: ParamType::INT,
+    itemValidate: [new Integer(), new Min(1)],
+)
+```
 
-## 源码依据
+`itemClass`、`itemType/itemValidate` 和 `itemList` 三种元素定义互斥。需要保留对象的关联数组形式时，为 `ObjectParam` 或对象列表的 `ListParam` 设置 `asArray: true`。数组模式保留未知字段，DTO 模式按声明属性构造。
 
-- [`easyswoole/http-annotation` 4.2.2 · GitHub](https://github.com/easy-swoole/http-annotation/tree/4.2.2)
-- [`easyswoole/http-annotation` 4.2.4 · GitHub](https://github.com/easy-swoole/http-annotation/tree/4.2.4)
+## 默认值、比较与错误路径
 
-- [HTTP Annotation 4.2.2：嵌套请求参数](https://github.com/easy-swoole/http-annotation/blob/4.2.2/README.md#嵌套请求参数)
-- [Shipping Example（4.2.2）](https://github.com/easy-swoole/http-annotation/blob/4.2.2/tests/ControllerExample/Api/Shipping.php)
-- [ObjectShape（4.2.2）](https://github.com/easy-swoole/http-annotation/blob/4.2.2/src/Validator/ObjectShape.php)
-- [Each（4.2.2）](https://github.com/easy-swoole/http-annotation/blob/4.2.2/src/Validator/Each.php)
+- DTO 属性的 `name`、`type`、`value` 可由属性名、PHP 类型和默认值推断。`ignoreAction` 只用于公共参数，DTO 属性禁止设置。
+- 可空对象搭配 `Optional`，缺省时保持 `null`。未声明可选或必填规则的非可空对象缺省时，会以空对象进入子字段校验，再为当前请求创建独立 DTO。
+- 默认值优先使用标量、`null` 或数组。直接提供已经创建的可变对象作为默认值可能在请求间复用对象状态。
+- 兄弟字段先全部解析，再逐个校验。跨字段规则只能引用当前对象内的兄弟字段。
+- `ListParam` 接受连续列表。XML 来源会将 SimpleXML 退化的单元素归一化为列表。空结构需要拒绝时增加 `NotEmpty`。
+- 最多嵌套 32 层。字段错误抛出 `ParamValidateFail`，错误名保留完整路径；配置错误和超限抛出 `Annotation`。
+- `IsObject` 和 `IsList` 适合仅检查结构的普通参数。需要逐字段或逐元素验证时，使用本页的结构化参数定义。
+
+## 接口文档展示
+
+生成文档时会自动展开 DTO 属性，例如 `box_list[]`、`box_list[].box_length`，并处理自引用 DTO。JSON「立即尝试」仍填写完整请求体，参见[生成接口文档](/Http/AnnotationController/document.md)。
+
+## 版本与 GitHub
+
+- [HTTP-Annotation 4.2.5](https://github.com/easy-swoole/http-annotation/tree/4.2.5)
+- [ObjectParam（4.2.5）](https://github.com/easy-swoole/http-annotation/blob/4.2.5/src/Attributes/ObjectParam.php)
+- [ListParam（4.2.5）](https://github.com/easy-swoole/http-annotation/blob/4.2.5/src/Attributes/ListParam.php)
+- [AbstractDto（4.2.5）](https://github.com/easy-swoole/http-annotation/blob/4.2.5/src/Bean/AbstractDto.php)

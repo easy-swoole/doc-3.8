@@ -7,7 +7,7 @@
 | 要验证什么 | 对应章节 |
 | --- | --- |
 | 参数可以不传，或传空值也跳过校验 | [Optional 与 IgnoreValidatorWhenEmpty](/Http/AnnotationController/validation-rules.md#必填与可选规则) |
-| 对象内有更多字段，或列表要逐项验证 | [ObjectShape 与 Each](/Http/AnnotationController/nested-validation.md) |
+| 对象内有更多字段，或列表要逐项验证 | [ObjectParam 与 ListParam](/Http/AnnotationController/nested-validation.md) |
 | 预约时间必须在一天以后，或限制查询开始和结束的跨度 | [日期与时间规则](/Http/AnnotationController/validation-rules.md#日期与时间规则) |
 
 校验失败需要向客户端返回具体信息时，见[如何返回参数校验错误](/Http/problem.md#注解参数校验失败时如何返回错误信息)，包含 `onException()`、HTTP 状态码和 JSON 响应示例。
@@ -25,7 +25,6 @@ use EasySwoole\HttpAnnotation\AnnotationController;
 use EasySwoole\HttpAnnotation\Attributes\Api;
 use EasySwoole\HttpAnnotation\Attributes\ApiGroup;
 use EasySwoole\HttpAnnotation\Attributes\Param;
-use EasySwoole\HttpAnnotation\Enum\ContentType;
 use EasySwoole\HttpAnnotation\Enum\HttpMethod;
 use EasySwoole\HttpAnnotation\Enum\ParamFrom;
 use EasySwoole\HttpAnnotation\Enum\ParamType;
@@ -39,7 +38,6 @@ class Member extends AnnotationController
 {
     #[Api(
         allowMethod: HttpMethod::POST,
-        acceptContentType: ContentType::JSON,
         requestParam: [
             new Param(
                 name: 'age',
@@ -73,7 +71,7 @@ class Member extends AnnotationController
 }
 ```
 
-请求体中 `age` 为数字字符串或数字时会转换为整数；`create()` 的形参名必须与 `Param(name: ...)` 对应。`Required` 检查缺失，`Min(18)` 检查最小值，`IsEmail` 检查邮箱格式。JSON 来源必须配合 `ContentType::JSON`，否则注解定义会在解析时抛错。
+请求体中 `age` 为数字字符串或数字时会转换为整数；`create()` 的形参名必须与 `Param(name: ...)` 对应。`Required` 检查缺失，`Min(18)` 检查最小值，`IsEmail` 检查邮箱格式。`ParamFrom::JSON` 会自动推导 JSON 请求体类型，客户端请求应发送 `Content-Type: application/json`。
 
 ## 实际请求
 
@@ -97,7 +95,7 @@ curl -i -X POST http://127.0.0.1:9501/member/create \
 
 ## 源码依据
 
-- [`easyswoole/http-annotation` 4.2.4 · GitHub](https://github.com/easy-swoole/http-annotation/tree/4.2.4)
+- [`easyswoole/http-annotation` 4.2.5 · GitHub](https://github.com/easy-swoole/http-annotation/tree/4.2.5)
 
-- [4.2.4 README：参数验证](https://github.com/easy-swoole/http-annotation/blob/4.2.4/README.md)
-- [Param.php（4.2.4）](https://github.com/easy-swoole/http-annotation/blob/4.2.4/src/Attributes/Param.php)
+- [4.2.5 README：参数验证](https://github.com/easy-swoole/http-annotation/blob/4.2.5/README.md)
+- [Param.php（4.2.5）](https://github.com/easy-swoole/http-annotation/blob/4.2.5/src/Attributes/Param.php)

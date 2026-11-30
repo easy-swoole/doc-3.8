@@ -60,7 +60,7 @@ public function create(): void
 }
 ```
 
-属性中的 `allowMethod` 会由注解控制器检查实际请求方法，但**不等同于路由注册**。`Api` 目前没有 `requestPath` 构造参数，`registerRouter` 也不能代替在 Router 中手动定义路由。如果需要 `/api/products` 这样的自定义 URL，应在现有 `App/HttpController/Router.php` 的 `initialize()` 中加入映射，详见[路由基础](/Http/Routing/index.md)。生成文档的扫描路径基于控制器/Action 命名，使用自定义路由时需核对两者是否一致。
+属性中的 `allowMethod` 会由注解控制器检查实际请求方法，但**不等同于路由注册**。`Api` 目前没有 `requestPath` 构造参数。如果需要 `/api/products` 这样的自定义 URL，应在现有 `App/HttpController/Router.php` 的 `initialize()` 中加入映射，详见[路由基础](/Http/Routing/index.md)。生成文档的扫描路径基于控制器/Action 命名，使用自定义路由时需核对两者是否一致。
 
 只有带 `#[Api]` 的公开方法会进入自动生成的接口文档；但**未加注解的公开方法仍可能被普通 URL 映射访问**。内部辅助方法应声明为 `private` 或 `protected`，不能把 `#[Api]` 当作访问控制。
 
@@ -68,8 +68,8 @@ public function create(): void
 
 ## 源码依据
 
-- [`easyswoole/http-annotation` 4.2.4 · GitHub](https://github.com/easy-swoole/http-annotation/tree/4.2.4)
+- [`easyswoole/http-annotation` 4.2.5 · GitHub](https://github.com/easy-swoole/http-annotation/tree/4.2.5)
 
-- [ApiGroup.php（4.2.4）](https://github.com/easy-swoole/http-annotation/blob/4.2.4/src/Attributes/ApiGroup.php)
-- [Api.php（4.2.4）](https://github.com/easy-swoole/http-annotation/blob/4.2.4/src/Attributes/Api.php)
-- [Document.php（4.2.4）](https://github.com/easy-swoole/http-annotation/blob/4.2.4/src/Document/Document.php)
+- [ApiGroup.php（4.2.5）](https://github.com/easy-swoole/http-annotation/blob/4.2.5/src/Attributes/ApiGroup.php)
+- [Api.php（4.2.5）](https://github.com/easy-swoole/http-annotation/blob/4.2.5/src/Attributes/Api.php)
+- [Document.php（4.2.5）](https://github.com/easy-swoole/http-annotation/blob/4.2.5/src/Document/Document.php)
