@@ -227,6 +227,6 @@ $scheduler->dropItem('report-cache');
 
 ## 源码依据
 
-- [`easyswoole/component` 2.5.7 · GitHub](https://github.com/easy-swoole/component/tree/2.5.7)
+- [`easyswoole/component` 2.5.8 · GitHub](https://github.com/easy-swoole/component/tree/2.5.8)
 
-- [ReadyScheduler（2.5.7）](https://github.com/easy-swoole/component/blob/2.5.7/src/ReadyScheduler.php)
+- [ReadyScheduler（2.5.8）](https://github.com/easy-swoole/component/blob/2.5.8/src/ReadyScheduler.php)

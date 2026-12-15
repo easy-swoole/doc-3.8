@@ -2,6 +2,8 @@
 
 异步任务适合发送通知、生成报表、处理图片等不需要阻塞当前 HTTP 请求的工作。EasySwoole 启动主服务时会创建独立的 TaskWorker，业务代码通过 `TaskManager` 投递任务。
 
+本章以 Task `2.2.3` 为准，依赖 Component `^2.5.8`。已有项目可在根目录执行 `composer require 'easyswoole/task:^2.2.3' 'easyswoole/component:^2.5.8' -W`，然后完整重启服务。
+
 ## 配置 TaskWorker
 
 打开项目根目录的 `dev.php`；生产环境还需要同步修改 `produce.php`。在 `MAIN_SERVER` 中配置 `TASK`：
@@ -114,7 +116,9 @@ $result = TaskManager::getInstance()->async(
 );
 ```
 
-这个时间覆盖序列化、连接 Worker、发送任务包和等待投递响应的整个流程。未传时使用配置中的 `pushTimeOut`；小于等于 `0` 表示不设置截止时间，`NAN` 或 `INF` 会抛出 `InvalidArgumentException`。
+这个时间覆盖序列化、连接 Worker、发送任务包、等待响应以及解码结果的整个流程。未传时使用配置中的 `pushTimeOut`；小于等于 `0` 表示不设置截止时间，`NAN` 或 `INF` 会抛出 `InvalidArgumentException`。
+
+发送前检测到协程取消时，停止投递并返回 `ERROR_CANCELED`。请求已经发出后，取消只停止调用方等待，已接单的 Worker 可能继续执行。序列化和解码等同步回调结束后才可重新检查总预算。
 
 投递超时不等于取消任务。如果 Worker 已经开始运行，即使调用方收到了超时结果，任务仍可能执行完成。因此，调用方重试可能造成重复执行，发券、扣款、通知等操作必须通过业务唯一键保证幂等。
 
@@ -158,15 +162,19 @@ echo $status->message(); // task process busy
 | `ERROR_ILLEGAL_PACKAGE` | 任务包不合法或任务未通过白名单 |
 | `ERROR_TASK_ERROR` | 同步任务执行异常 |
 | `ERROR_PACKAGE_EXPIRE` | 任务开始执行前已经过期 |
-| `ERROR_SOCK_TIMEOUT` | Socket 连接、发送或接收超时 |
+| `ERROR_SOCK_TIMEOUT` | 总预算耗尽或 Socket 等待超时 |
 | `ERROR_PACKAGE_TOO_LARGE` | 投递包超过 `maxPackageSize` |
 | `ERROR_RESPONSE_TOO_LARGE` | 同步任务返回数据超过限制 |
+| `ERROR_TRANSPORT_ERROR` | 连接失败、发送不完整或响应接收期间连接断开 |
+| `ERROR_CANCELED` | 调用方协程被取消 |
 
 ## Worker 选择与繁忙处理
 
 投递前，组件会从共享状态表中排除尚未启动、正在退出和已达到 `maxRunningNum` 的 Worker，再选择当前 `running` 最小的 Worker；负载相同时随机选择。
 
 Task 组件不使用内置任务队列。一次调用只向一个 Worker 投递一次，遇到 Worker 繁忙、连接失败或超时不会自动改投另一个 Worker，避免调用方不确定任务是否送达时发生隐式重复执行。是否重试应由业务根据任务幂等性决定。
+
+`async()` 成功时返回正整数任务 ID，表示 Worker 已接单。成功响应中的 ID 若为零、负数或非整数，会返回 `ERROR_PROTOCOL_ERROR`。`sync()` 可以正常返回负整数和 `null` 等业务数据，失败则返回 `TaskStatus` 枚举。
 
 ## 可选任务白名单
 
@@ -196,7 +204,7 @@ $status = TaskManager::getInstance()->status();
 
 返回结果按 Worker 编号包含：
 
-- `accepting`：是否还接受新任务，退出中的 Worker 为 `0`。
+- `accepting`：是否还接受新任务，初始化和退出期间为 `0`，成功监听后才变为 `1`。
 - `running`：正在执行的任务数。
 - `success`：成功任务数。
 - `fail`：失败或被丢弃的任务数。
@@ -226,6 +234,8 @@ TaskWorker 使用 Unix Domain Socket。完整路径格式为：
 {tempDir}/{serverName}.TaskWorker.{workerId}.sock
 ```
 
+同一 `tempDir` 下同时运行的 Task 实例必须使用不同的 `serverName`。路径被普通文件、目录或符号链接占用时，Worker 拒绝启动。创建 Socket 时临时采用 `umask(0177)`，使其权限为 `0600`，监听就绪或绑定失败后恢复原掩码。
+
 完整路径限制为 100 字节。框架会使用 EasySwoole 临时目录和服务名设置这两个参数；部署目录过深时，应缩短项目临时目录配置，否则服务会在创建 Worker 时抛出异常。
 
 ## 使用建议
@@ -238,10 +248,9 @@ TaskWorker 使用 Unix Domain Socket。完整路径格式为：
 
 ## 源码依据
 
-- [`easyswoole/task` 2.2.1 · GitHub](https://github.com/easy-swoole/task/tree/2.2.1)
-- [`easyswoole/task` 2.2.2 · GitHub](https://github.com/easy-swoole/task/tree/2.2.2)
+- [`easyswoole/task` 2.2.3 · GitHub](https://github.com/easy-swoole/task/tree/2.2.3)
 - [`easyswoole/easyswoole` 3.8.2 · GitHub](https://github.com/easy-swoole/easyswoole/tree/3.8.2)
 
-- [EasySwoole Task（2.2.2）](https://github.com/easy-swoole/task/tree/2.2.2)
-- [TaskStatus（2.2.1）](https://github.com/easy-swoole/task/blob/2.2.1/src/TaskStatus.php)
+- [EasySwoole Task（2.2.3）](https://github.com/easy-swoole/task/tree/2.2.3)
+- [TaskStatus（2.2.3）](https://github.com/easy-swoole/task/blob/2.2.3/src/TaskStatus.php)
 - [框架 TaskManager（3.8.2）](https://github.com/easy-swoole/easyswoole/blob/3.8.2/src/Task/TaskManager.php)

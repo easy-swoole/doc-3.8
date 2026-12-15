@@ -23,6 +23,6 @@ $manager->del('users');
 
 ## 源码依据
 
-- [`easyswoole/component` 2.5.7 · GitHub](https://github.com/easy-swoole/component/tree/2.5.7)
+- [`easyswoole/component` 2.5.8 · GitHub](https://github.com/easy-swoole/component/tree/2.5.8)
 
-- [Component 仓库（2.5.7）](https://github.com/easy-swoole/component/tree/2.5.7)
+- [Component 仓库（2.5.8）](https://github.com/easy-swoole/component/tree/2.5.8)

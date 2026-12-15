@@ -98,7 +98,7 @@ RequestScope::destroy();
 
 ## 源码依据
 
-- [`easyswoole/component` 2.5.7 · GitHub](https://github.com/easy-swoole/component/tree/2.5.7)
+- [`easyswoole/component` 2.5.8 · GitHub](https://github.com/easy-swoole/component/tree/2.5.8)
 
-- [Singleton（2.5.7）](https://github.com/easy-swoole/component/blob/2.5.7/src/Singleton.php)
-- [CoroutineSingleTon（2.5.7）](https://github.com/easy-swoole/component/blob/2.5.7/src/CoroutineSingleTon.php)
+- [Singleton（2.5.8）](https://github.com/easy-swoole/component/blob/2.5.8/src/Singleton.php)
+- [CoroutineSingleTon（2.5.8）](https://github.com/easy-swoole/component/blob/2.5.8/src/CoroutineSingleTon.php)

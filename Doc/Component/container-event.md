@@ -181,9 +181,9 @@ $events->add('order.paid', function (int $orderId): void {
 
 ## 源码依据
 
-- [`easyswoole/component` 2.5.7 · GitHub](https://github.com/easy-swoole/component/tree/2.5.7)
+- [`easyswoole/component` 2.5.8 · GitHub](https://github.com/easy-swoole/component/tree/2.5.8)
 
-- [Container（2.5.7）](https://github.com/easy-swoole/component/blob/2.5.7/src/Container.php)
-- [MultiContainer（2.5.7）](https://github.com/easy-swoole/component/blob/2.5.7/src/MultiContainer.php)
-- [Event（2.5.7）](https://github.com/easy-swoole/component/blob/2.5.7/src/Event.php)
-- [MultiEvent（2.5.7）](https://github.com/easy-swoole/component/blob/2.5.7/src/MultiEvent.php)
+- [Container（2.5.8）](https://github.com/easy-swoole/component/blob/2.5.8/src/Container.php)
+- [MultiContainer（2.5.8）](https://github.com/easy-swoole/component/blob/2.5.8/src/MultiContainer.php)
+- [Event（2.5.8）](https://github.com/easy-swoole/component/blob/2.5.8/src/Event.php)
+- [MultiEvent（2.5.8）](https://github.com/easy-swoole/component/blob/2.5.8/src/MultiEvent.php)

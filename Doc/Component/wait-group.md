@@ -181,6 +181,6 @@ $waitGroup->add(function () use (&$errors): void {
 
 ## 源码依据
 
-- [`easyswoole/component` 2.5.7 · GitHub](https://github.com/easy-swoole/component/tree/2.5.7)
+- [`easyswoole/component` 2.5.8 · GitHub](https://github.com/easy-swoole/component/tree/2.5.8)
 
-- [WaitGroup（2.5.7）](https://github.com/easy-swoole/component/blob/2.5.7/src/WaitGroup.php)
+- [WaitGroup（2.5.8）](https://github.com/easy-swoole/component/blob/2.5.8/src/WaitGroup.php)

@@ -1,6 +1,6 @@
 # 同步调用：在 EasySwoole 中接入
 
-以下示例适用于 Sync Invoker `2.2.4`。框架项目需要做三件事：定义 Driver，在服务启动前附加同步进程，然后在控制器或业务服务中调用。不要在每次 HTTP 请求中创建 `SyncInvoker` 或调用 `attachServer()`；组件会在构造时创建共享表，调用 `attachServer()` 时把同步进程加入主服务。
+以下示例适用于 Sync Invoker `2.2.7`。框架项目需要做三件事：定义 Driver，在服务启动前附加同步进程，然后在控制器或业务服务中调用。不要在每次 HTTP 请求中创建 `SyncInvoker` 或调用 `attachServer()`；调用 `attachServer()` 时会创建共享进程注册状态，并把同步进程及 Watchdog 加入主服务。
 
 ## 第一步：定义要执行的方法
 
@@ -57,6 +57,7 @@ public static function mainServerCreate(EventRegister $register): void
     $invoker = InvokerHolder::getInstance();
     $invoker->getConfig()->setDriver(new LegacyDriver());
     $invoker->getConfig()->setWorkerNum(2);
+    $invoker->getConfig()->setServerName('MyAppSync');
     $invoker->getConfig()->setTempDir(EASYSWOOLE_TEMP_DIR);
     $invoker->getConfig()->setOnWorkerStart(static function (Worker $worker): void {
         // 在同步进程启动后创建本进程独享的 SDK/数据库连接。
@@ -68,7 +69,7 @@ public static function mainServerCreate(EventRegister $register): void
 }
 ```
 
-`mainServerCreate()` 在服务启动前执行；这里首次调用 `getInstance()` 创建共享表，配置 Driver，然后只调用一次 `attachServer()`。之后 HTTP Worker 继承主进程中已初始化的实例。`Singleton` 是进程内单例，不表示多个 Worker 共享同一份普通 PHP 属性；跨进程协调依靠组件的共享表和同步进程。
+`mainServerCreate()` 在服务启动前执行；这里首次调用 `getInstance()` 创建实例，配置 Driver，然后只调用一次 `attachServer()`。之后 HTTP Worker 继承主进程中已初始化的实例。`Singleton` 是进程内单例，不表示多个 Worker 共享同一份普通 PHP 属性；跨进程协调依靠共享原子状态和同步进程。
 
 `EASYSWOOLE_TEMP_DIR` 是框架初始化后的临时目录，不能写成 `EASYSWOOLE_TMP_DIR`。同步进程的 Unix Socket 会建在这个目录，部署时应保证目录可写，并避免多个服务实例使用相同的 Socket 文件名。`onWorkerStart` 是可选的；只有 SDK 需要进程独享的连接或其他资源时才配置它，不能在父进程先建立连接再依赖 fork 继承。修改同步进程数量、Driver 或这段启动代码后，应完整重启服务，不能只依赖 Worker reload。单例作用域可参考[单例模式](/Component/singleton.md)。
 
@@ -107,7 +108,7 @@ class SyncDemo extends Controller
 
 ## 源码依据
 
-- [`easyswoole/sync-invoker` 2.2.4 · GitHub](https://github.com/easy-swoole/sync-invoker/tree/2.2.4)
+- [`easyswoole/sync-invoker` 2.2.7 · GitHub](https://github.com/easy-swoole/sync-invoker/tree/2.2.7)
 
-- [组件 README（2.2.4）](https://github.com/easy-swoole/sync-invoker/blob/2.2.4/README.md)
-- [SyncInvoker（2.2.4）](https://github.com/easy-swoole/sync-invoker/blob/2.2.4/src/SyncInvoker.php)
+- [组件 README（2.2.7）](https://github.com/easy-swoole/sync-invoker/blob/2.2.7/README.md)
+- [SyncInvoker（2.2.7）](https://github.com/easy-swoole/sync-invoker/blob/2.2.7/src/SyncInvoker.php)

@@ -249,7 +249,7 @@ $logger->info('request completed', [
 
 ## 源码依据
 
-- [`easyswoole/component` 2.5.7 · GitHub](https://github.com/easy-swoole/component/tree/2.5.7)
+- [`easyswoole/component` 2.5.8 · GitHub](https://github.com/easy-swoole/component/tree/2.5.8)
 
-- [Di（2.5.7）](https://github.com/easy-swoole/component/blob/2.5.7/src/Di.php)
-- [ContextManager（2.5.7）](https://github.com/easy-swoole/component/blob/2.5.7/src/Context/ContextManager.php)
+- [Di（2.5.8）](https://github.com/easy-swoole/component/blob/2.5.8/src/Di.php)
+- [ContextManager（2.5.8）](https://github.com/easy-swoole/component/blob/2.5.8/src/Context/ContextManager.php)

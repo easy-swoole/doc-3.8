@@ -250,8 +250,8 @@ function runBatch(SplQueue $jobs): bool
 
 ## 源码依据
 
-- [`easyswoole/component` 2.5.5 · GitHub](https://github.com/easy-swoole/component/tree/2.5.5)
-- [`easyswoole/component` 2.5.7 · GitHub](https://github.com/easy-swoole/component/tree/2.5.7)
+- [`easyswoole/component` 2.5.8 · GitHub](https://github.com/easy-swoole/component/tree/2.5.8)
+- [`easyswoole/component` 2.5.8 · GitHub](https://github.com/easy-swoole/component/tree/2.5.8)
 
-- [ParallelJob 2.5.5 源码](https://github.com/easy-swoole/component/blob/2.5.5/src/CoroutineRunner/ParallelJob.php)
-- [ParallelJob 2.5.5 README 示例](https://github.com/easy-swoole/component/blob/2.5.5/README.md#paralleljob)
+- [ParallelJob 2.5.8 源码](https://github.com/easy-swoole/component/blob/2.5.8/src/CoroutineRunner/ParallelJob.php)
+- [ParallelJob 2.5.8 README 示例](https://github.com/easy-swoole/component/blob/2.5.8/README.md#paralleljob)

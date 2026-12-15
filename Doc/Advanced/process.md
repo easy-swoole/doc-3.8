@@ -57,6 +57,21 @@ class OrderConsumer extends AbstractProcess
 
 `run()` 是进程入口。默认开启协程支持，可以在其中使用 Swoole 协程客户端。常驻循环必须设置等待时间，并为网络和队列操作设置超时。
 
+## 进程退出与 Socket 监听就绪
+
+本章以 Component `2.5.8` 为准。收到 SIGTERM 时，基类依次调用 `onSigTerm()` 和 `onShutDown()`，随后清理定时器和共享进程记录。钩子中的异常会交给 `onException()`。协程模式下让 `run()` 和被关闭 Socket 唤醒的协程自然返回；非协程模式会退出事件循环。循环应像上例一样有明确退出条件。
+
+TCP/Unix Socket 进程分别继承 `AbstractTcpProcess` 和 `AbstractUnixProcess`，共享连接接收与关闭逻辑。`onListenReady(): void` 在成功监听后、第一次 `accept()` 前调用。需要发布“已就绪”状态时，在该钩子中执行，初始化期间先保持不可接单。
+
+```php
+protected function onListenReady(): void
+{
+    // 此时监听已就绪，可以登记本进程的服务状态。
+}
+```
+
+上述方法放入自己的 Socket 进程子类。`onAccept(Socket $socket)` 用于处理连接。`setAsyncCallback(true)` 可为连接启动处理协程；关闭进程协程支持时会强制关闭异步回调。继承 Socket 基类并覆盖 `onShutDown()` 时，调用 `parent::onShutDown()` 关闭监听 Socket，再处理业务清理。
+
 ## 注册到主服务
 
 编辑项目根目录的 `EasySwooleEvent.php`，在 `mainServerCreate()` 中注册：
@@ -277,9 +292,9 @@ php easyswoole.php process kill --group=OrderConsumer
 
 ## 源码依据
 
-- [`easyswoole/component` 2.5.7 · GitHub](https://github.com/easy-swoole/component/tree/2.5.7)
+- [`easyswoole/component` 2.5.8 · GitHub](https://github.com/easy-swoole/component/tree/2.5.8)
 - [`easyswoole/easyswoole` 3.8.2 · GitHub](https://github.com/easy-swoole/easyswoole/tree/3.8.2)
 
-- [AbstractProcess（2.5.7）](https://github.com/easy-swoole/component/blob/2.5.7/src/Process/AbstractProcess.php)
-- [Process Manager（2.5.7）](https://github.com/easy-swoole/component/blob/2.5.7/src/Process/Manager.php)
-- [Timer（2.5.7）](https://github.com/easy-swoole/component/blob/2.5.7/src/Timer.php)
+- [AbstractProcess（2.5.8）](https://github.com/easy-swoole/component/blob/2.5.8/src/Process/AbstractProcess.php)
+- [Process Manager（2.5.8）](https://github.com/easy-swoole/component/blob/2.5.8/src/Process/Manager.php)
+- [Timer（2.5.8）](https://github.com/easy-swoole/component/blob/2.5.8/src/Timer.php)
